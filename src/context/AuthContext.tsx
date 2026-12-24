@@ -15,7 +15,7 @@ export const AuthProvider = ({ children }: any) => {
     } catch (e) {
       console.warn("Failed to parse cached user:", e);
     }
-    return { name: 'BSEB GURU विद्यार्थी', email: 'student@bsebguru.app' };
+    return { name: 'Vidya Agent विद्यार्थी', email: 'student@bsebguru.app' };
   });
 
   const cleanUserEmail = user?.email?.trim().toLowerCase() || '';
@@ -93,7 +93,7 @@ export const AuthProvider = ({ children }: any) => {
 
   // Safe dummy functions for backward compatibility without login UI
   const login = async (name: string, email: string) => {
-    const cleanName = (name || 'BSEB GURU विद्यार्थी').trim();
+    const cleanName = (name || 'Vidya Agent विद्यार्थी').trim();
     const cleanEmail = (email || 'student@bsebguru.app').trim().toLowerCase();
     const userData = { name: cleanName, email: cleanEmail };
     setUser(userData);
@@ -104,7 +104,7 @@ export const AuthProvider = ({ children }: any) => {
   };
 
   const logout = () => {
-    const defaultUser = { name: 'BSEB GURU विद्यार्थी', email: 'student@bsebguru.app' };
+    const defaultUser = { name: 'Vidya Agent विद्यार्थी', email: 'student@bsebguru.app' };
     setUser(defaultUser);
     try {
       localStorage.setItem('bseb_user', JSON.stringify(defaultUser));

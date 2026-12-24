@@ -91,7 +91,7 @@ export function ClassAttendanceModal({
 
   const handleSendReminder = (student: BatchStudent) => {
     const text = encodeURIComponent(
-      `नमस्ते ${student.name}! BSEB 10वीं की लाइव क्लास "${classTitle}" चल रही है। तुरंत BSEB GURU ऐप खोलें और क्लास में जुड़ें!`
+      `नमस्ते ${student.name}! BSEB 10वीं की लाइव क्लास "${classTitle}" चल रही है। तुरंत Vidya Agent Coaching Centre ऐप खोलें और क्लास में जुड़ें!`
     );
     const phone = student.phone?.replace(/[^0-9]/g, '') || '';
     if (phone) {

@@ -69,7 +69,7 @@ export function NotificationsModal({
           text: result.message
         });
         await showLocalSwNotification(
-          'BSEB GURU 🔔 स्मार्ट नोटिफिकेशन चालू!',
+          'Vidya Agent Coaching Centre 🔔 स्मार्ट नोटिफिकेशन चालू!',
           'बधाई हो! अब नए नोट्स, डेली टेस्ट, लाइव क्लास और 5 स्मार्ट स्टडी रिमाइंडर सीधे आपके फोन पर मिलेंगे।',
           '/'
         );
@@ -111,7 +111,7 @@ export function NotificationsModal({
 
   const handleTestOnMyPhone = async () => {
     await showLocalSwNotification(
-      'BSEB GURU 📚 डेली स्टडी अलर्ट',
+      'Vidya Agent Coaching Centre 📚 डेली स्टडी अलर्ट',
       'यह एक टेस्ट नोटिफिकेशन है! इस पर टैप करने से सीधे संबंधित नोट्स या डेली टेस्ट खुल जाएगा।',
       '/daily-test'
     );
@@ -132,7 +132,7 @@ export function NotificationsModal({
             </div>
             <div>
               <h3 className="font-black text-base sm:text-lg text-white leading-tight">
-                BSEB GURU स्मार्ट नोटिफिकेशन
+                Vidya Agent Coaching Centre स्मार्ट नोटिफिकेशन
               </h3>
               <p className="text-xs text-amber-200">
                 नए नोट्स • डेली टेस्ट • लाइव क्लास • स्टडी रिमाइंडर

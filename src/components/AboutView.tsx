@@ -25,7 +25,7 @@ export function AboutView({ onBack }: AboutViewProps) {
           <span>About Us • हमारे बारे में</span>
         </div>
         <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-          BSEB GURU — बिहार बोर्ड कक्षा 9वीं और 10वीं का नंबर 1 लर्निंग प्लेटफॉर्म
+          Vidya Agent Coaching Centre — बिहार बोर्ड कक्षा 9वीं और 10वीं का नंबर 1 लर्निंग प्लेटफॉर्म
         </h1>
         <p className="text-xs sm:text-sm text-stone-200 font-medium leading-relaxed">
           यह ऐप विशेष रूप से बिहार विद्यालय परीक्षा समिति (BSEB) के कक्षा 9वीं और 10वीं के छात्र-छात्राओं के लिए बनाया गया है, ताकि वे घर बैठे बेहतरीन नोट्स, एमसीक्यू टेस्ट और लाइव कक्षाओं के जरिए बोर्ड परीक्षा में 450+ अंक प्राप्त कर सकें।
@@ -39,7 +39,7 @@ export function AboutView({ onBack }: AboutViewProps) {
           <span>हम छात्रों की कैसे मदद करते हैं? (How This App Helps Students)</span>
         </h3>
         <p>
-          <b>BSEB GURU</b> ऐप का मुख्य उद्देश्य ग्रामीण व शहरी क्षेत्रों के सभी जरूरतमंद विद्यार्थियों को उच्चतम गुणवत्ता के हस्तलिखित नोट्स (Handwritten Notes), अध्याय-वार महत्वपूर्ण प्रश्न (Chapter-wise Q&A), गेस पेपर और ऑनलाइन मॉक टेस्ट निःशुल्क या अत्यंत न्यूनतम शुल्क पर उपलब्ध कराना है।
+          <b>Vidya Agent Coaching Centre</b> ऐप का मुख्य उद्देश्य ग्रामीण व शहरी क्षेत्रों के सभी जरूरतमंद विद्यार्थियों को उच्चतम गुणवत्ता के हस्तलिखित नोट्स (Handwritten Notes), अध्याय-वार महत्वपूर्ण प्रश्न (Chapter-wise Q&A), गेस पेपर और ऑनलाइन मॉक टेस्ट निःशुल्क या अत्यंत न्यूनतम शुल्क पर उपलब्ध कराना है।
         </p>
         
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">

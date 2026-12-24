@@ -104,13 +104,13 @@ export const DEFAULT_DAILY_SLOTS: DailyReminderSlot[] = [
     labelHindi: '1. सुबह 7:00 बजे — पढ़ाई शुरू करने का रिमाइंडर',
     time: '07:00',
     enabled: true,
-    title: '🌞 सुप्रभात! BSEB GURU स्टडी टाइम',
-    defaultMessage: '🌞 सुप्रभात! BSEB GURU के साथ आज की पढ़ाई शुरू करो। आज कुछ नया सीखते हैं!',
+    title: '🌞 सुप्रभात! Vidya Agent Coaching Centre स्टडी टाइम',
+    defaultMessage: '🌞 सुप्रभात! Vidya Agent Coaching Centre के साथ आज की पढ़ाई शुरू करो। आज कुछ नया सीखते हैं!',
     messagePool: [
-      '🌞 सुप्रभात! BSEB GURU के साथ आज की पढ़ाई शुरू करो। आज कुछ नया सीखते हैं!',
-      '🌅 सुबह का समय याद करने के लिए सबसे उत्तम है! BSEB GURU खोलें और 1 नया अध्याय पढ़ें।',
-      '☀️ टॉपर बनने की शुरुआत सुबह की पहली पढ़ाई से होती है। BSEB GURU पर आज का लक्ष्य पूरा करें!',
-      '📘 सुप्रभात! आज के महत्वपूर्ण बिहार बोर्ड नोट्स और फॉर्मूले BSEB GURU पर आपका इंतज़ार कर रहे हैं।'
+      '🌞 सुप्रभात! Vidya Agent Coaching Centre के साथ आज की पढ़ाई शुरू करो। आज कुछ नया सीखते हैं!',
+      '🌅 सुबह का समय याद करने के लिए सबसे उत्तम है! Vidya Agent Coaching Centre खोलें और 1 नया अध्याय पढ़ें।',
+      '☀️ टॉपर बनने की शुरुआत सुबह की पहली पढ़ाई से होती है। Vidya Agent Coaching Centre पर आज का लक्ष्य पूरा करें!',
+      '📘 सुप्रभात! आज के महत्वपूर्ण बिहार बोर्ड नोट्स और फॉर्मूले Vidya Agent Coaching Centre पर आपका इंतज़ार कर रहे हैं।'
     ],
     targetUrl: '/?tab=home'
   },
@@ -119,13 +119,13 @@ export const DEFAULT_DAILY_SLOTS: DailyReminderSlot[] = [
     labelHindi: '2. सुबह 10:00 बजे — सुबह के रिवीजन का रिमाइंडर',
     time: '10:00',
     enabled: true,
-    title: '📚 BSEB GURU — मॉर्निंग रिवीजन समय',
-    defaultMessage: '📚 BSEB GURU पर आज पढ़े हुए टॉपिक को एक बार दोहराने का समय है।',
+    title: '📚 Vidya Agent Coaching Centre — मॉर्निंग रिवीजन समय',
+    defaultMessage: '📚 Vidya Agent Coaching Centre पर आज पढ़े हुए टॉपिक को एक बार दोहराने का समय है।',
     messagePool: [
-      '📚 BSEB GURU पर आज पढ़े हुए टॉपिक को एक बार दोहराने का समय है।',
-      '🧠 जो सुबह पढ़ा था, उसे 15 मिनट दोहरा लें ताकि परीक्षा तक हमेशा याद रहे! — BSEB GURU',
-      '📖 थोड़ा ब्रेक लें और BSEB GURU में अपने विषय के VVI प्रश्नोत्तर का क्विक रिवीजन करें।',
-      '✨ निरंतर अभ्यास ही 450+ अंकों की कुंजी है। BSEB GURU पर आज का दूसरा स्टडी सेशन शुरू करें!'
+      '📚 Vidya Agent Coaching Centre पर आज पढ़े हुए टॉपिक को एक बार दोहराने का समय है।',
+      '🧠 जो सुबह पढ़ा था, उसे 15 मिनट दोहरा लें ताकि परीक्षा तक हमेशा याद रहे! — Vidya Agent Coaching Centre',
+      '📖 थोड़ा ब्रेक लें और Vidya Agent Coaching Centre में अपने विषय के VVI प्रश्नोत्तर का क्विक रिवीजन करें।',
+      '✨ निरंतर अभ्यास ही 450+ अंकों की कुंजी है। Vidya Agent Coaching Centre पर आज का दूसरा स्टडी सेशन शुरू करें!'
     ],
     targetUrl: '/?tab=my_courses'
   },
@@ -134,13 +134,13 @@ export const DEFAULT_DAILY_SLOTS: DailyReminderSlot[] = [
     labelHindi: '3. दोपहर 2:00 बजे — प्रैक्टिस टेस्ट रिमाइंडर',
     time: '14:00',
     enabled: true,
-    title: '📝 BSEB GURU — प्रैक्टिस टेस्ट समय',
+    title: '📝 Vidya Agent Coaching Centre — प्रैक्टिस टेस्ट समय',
     defaultMessage: '📝 अपनी तैयारी जाँचने के लिए आज का प्रैक्टिस टेस्ट जरूर दो।',
     messagePool: [
       '📝 अपनी तैयारी जाँचने के लिए आज का प्रैक्टिस टेस्ट जरूर दो।',
-      '🔥 आज का Daily Test लाइव है! BSEB GURU में अभी टेस्ट दें और अपना स्कोर जांचें।',
-      '🏆 टॉपर लीडरबोर्ड में अपना नाम दर्ज कराएं—BSEB GURU पर आज का MCQ प्रैक्टिस टेस्ट हल करें!',
-      '⚡ परीक्षा में ओएमआर (OMR) गलती से बचने के लिए BSEB GURU पर रोज़ाना प्रैक्टिस टेस्ट दें।'
+      '🔥 आज का Daily Test लाइव है! Vidya Agent Coaching Centre में अभी टेस्ट दें और अपना स्कोर जांचें।',
+      '🏆 टॉपर लीडरबोर्ड में अपना नाम दर्ज कराएं—Vidya Agent Coaching Centre पर आज का MCQ प्रैक्टिस टेस्ट हल करें!',
+      '⚡ परीक्षा में ओएमआर (OMR) गलती से बचने के लिए Vidya Agent Coaching Centre पर रोज़ाना प्रैक्टिस टेस्ट दें।'
     ],
     targetUrl: '/daily-test'
   },
@@ -149,13 +149,13 @@ export const DEFAULT_DAILY_SLOTS: DailyReminderSlot[] = [
     labelHindi: '4. शाम 6:00 बजे — शाम का टॉपिक रिवीजन',
     time: '18:00',
     enabled: true,
-    title: '🎯 BSEB GURU — शाम का टॉपिक रिवीजन',
+    title: '🎯 Vidya Agent Coaching Centre — शाम का टॉपिक रिवीजन',
     defaultMessage: '🎯 आज तुमने जो पढ़ा है, उसका एक बार रिवीजन कर लो। अभ्यास से आत्मविश्वास बढ़ता है।',
     messagePool: [
       '🎯 आज तुमने जो पढ़ा है, उसका एक बार रिवीजन कर लो। अभ्यास से आत्मविश्वास बढ़ता है।',
-      '🌇 शाम की पढ़ाई का समय! BSEB GURU पर गणित या विज्ञान के महत्वपूर्ण प्रश्नों का अभ्यास करें।',
-      '📺 BSEB GURU पर आज की महत्वपूर्ण वीडियो क्लास और नोट्स देखकर अपने डाउट्स क्लियर करें।',
-      '💪 बोर्ड परीक्षा में हर एक अंक महत्वपूर्ण है—शाम का 1 घंटा BSEB GURU के साथ रिवीजन को दें।'
+      '🌇 शाम की पढ़ाई का समय! Vidya Agent Coaching Centre पर गणित या विज्ञान के महत्वपूर्ण प्रश्नों का अभ्यास करें।',
+      '📺 Vidya Agent Coaching Centre पर आज की महत्वपूर्ण वीडियो क्लास और नोट्स देखकर अपने डाउट्स क्लियर करें।',
+      '💪 बोर्ड परीक्षा में हर एक अंक महत्वपूर्ण है—शाम का 1 घंटा Vidya Agent Coaching Centre के साथ रिवीजन को दें।'
     ],
     targetUrl: '/?tab=live'
   },
@@ -164,13 +164,13 @@ export const DEFAULT_DAILY_SLOTS: DailyReminderSlot[] = [
     labelHindi: '5. रात 9:00 बजे — सोने से पहले हल्का रिवीजन',
     time: '21:00',
     enabled: true,
-    title: '🌙 BSEB GURU — नाइट क्विक रिवीजन',
+    title: '🌙 Vidya Agent Coaching Centre — नाइट क्विक रिवीजन',
     defaultMessage: '🌙 सोने से पहले आज के मुख्य प्रश्नों को दोहराओ। कल फिर एक नई शुरुआत करेंगे!',
     messagePool: [
       '🌙 सोने से पहले आज के मुख्य प्रश्नों को दोहराओ। कल फिर एक नई शुरुआत करेंगे!',
       '🌟 आज की मेहनत कल का परिणाम बनेगी! सोने से पहले 10 मिनट मुख्य सूत्र और परिभाषाएँ देख लें।',
-      '📖 रात को सोने से पहले पढ़ी गई चीजें दिमाग में लंबे समय तक रहती हैं। BSEB GURU पर हल्का रिवीजन करें।',
-      '✨ शाबाश! आज का दिन पूरा करने से पहले BSEB GURU में 5 मुख्य ऑब्जेक्टिव प्रश्न दोहरा लें। शुभ रात्रि!'
+      '📖 रात को सोने से पहले पढ़ी गई चीजें दिमाग में लंबे समय तक रहती हैं। Vidya Agent Coaching Centre पर हल्का रिवीजन करें।',
+      '✨ शाबाश! आज का दिन पूरा करने से पहले Vidya Agent Coaching Centre में 5 मुख्य ऑब्जेक्टिव प्रश्न दोहरा लें। शुभ रात्रि!'
     ],
     targetUrl: '/?tab=home'
   }
@@ -268,14 +268,14 @@ export async function showLocalSwNotification(
       if (reg && reg.showNotification) {
         await reg.showNotification(title, {
           body,
-          icon: './icon-192.png',
-          badge: './icon-192.png',
+          icon: './vidya-logo.png',
+          badge: './vidya-logo.png',
           data: { url }
         });
         return;
       }
     }
-    new Notification(title, { body, icon: './icon-192.png' });
+    new Notification(title, { body, icon: './vidya-logo.png' });
   } catch {}
 }
 
@@ -478,10 +478,10 @@ export async function subscribeDeviceToPush(params: {
     // 6. Show immediate welcome notification via Service Worker
     try {
       if (registration && registration.showNotification) {
-        await registration.showNotification('🔔 BSEB GURU Notifications चालू हो गए!', {
+        await registration.showNotification('🔔 Vidya Agent Coaching Centre Notifications चालू हो गए!', {
           body: `बधाई हो! अब आपको ${chosenClass} के नए नोट्स, डेली टेस्ट और 5 स्मार्ट स्टडी रिमाइंडर समय पर मिलेंगे।`,
-          icon: './icon-192.png',
-          badge: './icon-192.png',
+          icon: './vidya-logo.png',
+          badge: './vidya-logo.png',
           tag: 'bseb-guru-welcome',
           data: { url: '#/?tab=home' }
         });
@@ -491,7 +491,7 @@ export async function subscribeDeviceToPush(params: {
     return {
       ok: true,
       success: true,
-      message: '🎉 बधाई हो! BSEB GURU स्मार्ट नोटिफिकेशन आपके फोन पर सफलतापूर्वक चालू हो गए हैं।',
+      message: '🎉 बधाई हो! Vidya Agent Coaching Centre स्मार्ट नोटिफिकेशन आपके फोन पर सफलतापूर्वक चालू हो गए हैं।',
       subscription: record
     };
   } catch (err: any) {
@@ -823,14 +823,14 @@ export async function triggerAutoContentNotification(params: {
     // Build Hindi Title, Body & Deep-Link URL according to content type
     const effectiveCustomUrl = params.customUrl || params.url;
     const subjectLabel = params.subjectName || 'बिहार बोर्ड कक्षा 10वीं';
-    let notificationTitle = '📢 BSEB GURU नया अपडेट!';
-    let notificationBody = `BSEB GURU में ${subjectLabel} की नई अध्ययन सामग्री "${params.title}" उपलब्ध है।`;
+    let notificationTitle = '📢 Vidya Agent Coaching Centre नया अपडेट!';
+    let notificationBody = `Vidya Agent Coaching Centre में ${subjectLabel} की नई अध्ययन सामग्री "${params.title}" उपलब्ध है।`;
     let targetUrl = effectiveCustomUrl || '/?tab=home';
 
     switch (params.contentType) {
       case 'notes':
         notificationTitle = '📚 नया नोट्स उपलब्ध है!';
-        notificationBody = `BSEB GURU में ${subjectLabel} का नया नोट्स "${params.title}" अपलोड हो गया है। अभी पढ़ना शुरू करें।`;
+        notificationBody = `Vidya Agent Coaching Centre में ${subjectLabel} का नया नोट्स "${params.title}" अपलोड हो गया है। अभी पढ़ना शुरू करें।`;
         targetUrl =
           effectiveCustomUrl ||
           `/?tab=downloads${params.subjectId ? `&subject=${encodeURIComponent(params.subjectId)}` : ''}`;
@@ -838,13 +838,13 @@ export async function triggerAutoContentNotification(params: {
 
       case 'test':
         notificationTitle = '📝 नया टेस्ट अपलोड हुआ!';
-        notificationBody = `BSEB GURU पर ${subjectLabel} का नया टेस्ट "${params.title}" जोड़ दिया गया है। अभी अपनी तैयारी जांचें।`;
+        notificationBody = `Vidya Agent Coaching Centre पर ${subjectLabel} का नया टेस्ट "${params.title}" जोड़ दिया गया है। अभी अपनी तैयारी जांचें।`;
         targetUrl = effectiveCustomUrl || '/?tab=daily_quiz';
         break;
 
       case 'daily_test':
         notificationTitle = '🔥 आज का Daily Test लाइव है!';
-        notificationBody = `BSEB GURU में आज का Daily Test${
+        notificationBody = `Vidya Agent Coaching Centre में आज का Daily Test${
           params.questionsCount ? ` (${params.questionsCount} प्रश्न)` : ''
         } उपलब्ध है। तुरंत टेस्ट दें और अपना स्कोर देखें।`;
         targetUrl = effectiveCustomUrl || '/daily-test';
@@ -852,7 +852,7 @@ export async function triggerAutoContentNotification(params: {
 
       case 'chapter':
         notificationTitle = '📖 नया अध्याय जोड़ा गया!';
-        notificationBody = `BSEB GURU में ${subjectLabel} का नया अध्याय "${params.title}" जोड़ दिया गया है। अभी पढ़ें।`;
+        notificationBody = `Vidya Agent Coaching Centre में ${subjectLabel} का नया अध्याय "${params.title}" जोड़ दिया गया है। अभी पढ़ें।`;
         targetUrl =
           effectiveCustomUrl ||
           `/?tab=explorer&subject=${encodeURIComponent(params.subjectId || 'sanskrit')}${
@@ -862,7 +862,7 @@ export async function triggerAutoContentNotification(params: {
 
       case 'video':
         notificationTitle = '🎥 नया क्लास वीडियो उपलब्ध है!';
-        notificationBody = `BSEB GURU में ${subjectLabel} की नई क्लास "${params.title}" अपलोड की गई है। अभी देखें।`;
+        notificationBody = `Vidya Agent Coaching Centre में ${subjectLabel} की नई क्लास "${params.title}" अपलोड की गई है। अभी देखें।`;
         targetUrl =
           effectiveCustomUrl || `/?tab=live&video=${encodeURIComponent(params.contentId)}`;
         break;
@@ -870,7 +870,7 @@ export async function triggerAutoContentNotification(params: {
       case 'announcement':
       default:
         notificationTitle = `📢 ${params.title}`;
-        notificationBody = `BSEB GURU में महत्वपूर्ण सूचना: ${params.title}। अभी ऐप खोलें।`;
+        notificationBody = `Vidya Agent Coaching Centre में महत्वपूर्ण सूचना: ${params.title}। अभी ऐप खोलें।`;
         targetUrl = effectiveCustomUrl || '/?tab=home';
         break;
     }
@@ -979,7 +979,7 @@ export async function sendAdminManualPushNotification(params: {
 
 export async function sendAdminSelfTestNotification(adminEmail?: string) {
   const res = await sendPushNotificationNow({
-    title: '🧪 BSEB GURU — एडमिन टेस्ट नोटिफिकेशन सफल!',
+    title: '🧪 Vidya Agent Coaching Centre — एडमिन टेस्ट नोटिफिकेशन सफल!',
     body: 'बधाई हो! आपका Smart Push Notification System 100% सही तरीके से काम कर रहा है।',
     targetUrl: '/daily-test',
     targetClass: 'all',

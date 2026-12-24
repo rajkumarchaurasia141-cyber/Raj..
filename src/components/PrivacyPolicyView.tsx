@@ -24,10 +24,10 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
           <span>Privacy Policy • गोपनीयता नीति</span>
         </div>
         <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-          Privacy Policy for BSEB GURU
+          Privacy Policy for Vidya Agent Coaching Centre
         </h1>
         <p className="text-xs sm:text-sm text-stone-300 font-medium">
-          Last updated: October 2026. This policy outlines how we protect your privacy while using the ad-free BSEB GURU learning app.
+          Last updated: October 2026. This policy outlines how we protect your privacy while using the ad-free Vidya Agent Coaching Centre learning app.
         </p>
       </div>
 
@@ -39,7 +39,7 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
             <span>1. Information We Collect</span>
           </h2>
           <p className="text-stone-600">
-            When you use <b>BSEB GURU</b>, we may collect basic user details such as your name, email address (when logging in), and app interaction data to provide personalized study materials, notes, and test scores.
+            When you use <b>Vidya Agent Coaching Centre</b>, we may collect basic user details such as your name, email address (when logging in), and app interaction data to provide personalized study materials, notes, and test scores.
           </p>
         </div>
 
@@ -49,7 +49,7 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
             <span>2. Ad-Free Experience & Local Storage</span>
           </h2>
           <p className="text-stone-600">
-            <b>BSEB GURU</b> is 100% ad-free. We do not display third-party advertisements or use advertising tracking cookies.
+            <b>Vidya Agent Coaching Centre</b> is 100% ad-free. We do not display third-party advertisements or use advertising tracking cookies.
           </p>
           <p className="text-stone-600">
             Your browser's local storage is used solely to save your study progress, quiz scores, bookmarks, and preferences directly on your device.

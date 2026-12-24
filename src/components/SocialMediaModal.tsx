@@ -29,7 +29,7 @@ export function SocialMediaModal({ onClose }: SocialMediaModalProps) {
   const HELPLINE_NUMBER = (appConfig.whatsappNumber === '9507464117' ? '9241511070' : appConfig.whatsappNumber) || 
     (appConfig.helplineNumber === '9507464117' ? '9241511070' : appConfig.helplineNumber) || '9241511070';
   const HELPLINE_TEL = '+91' + HELPLINE_NUMBER;
-  const WHATSAPP_HELPLINE_URL = `https://wa.me/91${HELPLINE_NUMBER}?text=${encodeURIComponent('नमस्ते सर, मुझे BSEB GURU 10वीं टॉपर क्रैश कोर्स और नोट्स के बारे में जानकारी चाहिए।')}`;
+  const WHATSAPP_HELPLINE_URL = `https://wa.me/91${HELPLINE_NUMBER}?text=${encodeURIComponent('नमस्ते सर, मुझे Vidya Agent Coaching Centre 10वीं कोर्स और नोट्स के बारे में जानकारी चाहिए।')}`;
   const WHATSAPP_GROUP_URL = appConfig.whatsappGroupUrl || `https://wa.me/91${HELPLINE_NUMBER}?text=${encodeURIComponent('नमस्ते सर, मुझे 10th BSEB फुल सिलेबस WhatsApp ग्रुप में जोड़ें।')}`;
   const TELEGRAM_URL = appConfig.telegramUrl || 'https://t.me';
 

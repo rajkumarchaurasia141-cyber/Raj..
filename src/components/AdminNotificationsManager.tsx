@@ -110,7 +110,7 @@ export function AdminNotificationsManager() {
     setFeedback(null);
     try {
       const res = await subscribeDeviceToPush({
-        studentName: user?.name || 'Admin (BSEB GURU)',
+        studentName: user?.name || 'Admin (Vidya Agent Coaching Centre)',
         studentEmail: user?.email || 'admin@bsebguru.com',
         studentClass: 'Class 10',
         isAdmin: true
@@ -140,7 +140,7 @@ export function AdminNotificationsManager() {
       const current = getDevicePushState();
       if (!current.subscribed || current.permission !== 'granted') {
         await subscribeDeviceToPush({
-          studentName: user?.name || 'Admin (BSEB GURU)',
+          studentName: user?.name || 'Admin (Vidya Agent Coaching Centre)',
           studentEmail: user?.email || 'admin@bsebguru.com',
           studentClass: 'Class 10',
           isAdmin: true
@@ -152,7 +152,7 @@ export function AdminNotificationsManager() {
 
       // Also trigger local SW notification for immediate visual confirmation on current device
       await showLocalSwNotification(
-        'BSEB GURU 🔔 एडमिन टेस्ट सफल!',
+        'Vidya Agent Coaching Centre 🔔 एडमिन टेस्ट सफल!',
         'बधाई हो! आपका Smart Push Notification System 100% सही काम कर रहा है।',
         '/daily-test'
       );
@@ -324,7 +324,7 @@ export function AdminNotificationsManager() {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-black tracking-tight">
-                  BSEB GURU Smart Push Notification System
+                  Vidya Agent Coaching Centre Smart Push Notification System
                 </h2>
                 <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-black px-2 py-0.5 rounded-full">
                   ₹0 Free Web Push + VAPID
@@ -536,21 +536,21 @@ export function AdminNotificationsManager() {
                 {[
                   {
                     label: '📝 नया डेली टेस्ट लाइव',
-                    t: 'BSEB GURU 📝 आज का नया डेली टेस्ट शुरू हो गया है!',
+                    t: 'Vidya Agent Coaching Centre 📝 आज का नया डेली टेस्ट शुरू हो गया है!',
                     d: 'आज का नया Daily Test अपलोड हो चुका है। अभी टेस्ट दें और अपनी तैयारी जांचें!',
                     url: '/daily-test',
                     act: 'daily_test' as const
                   },
                   {
                     label: '🔴 लाइव क्लास शुरू',
-                    t: 'BSEB GURU 🔴 लाइव क्लास शुरू हो गई है!',
+                    t: 'Vidya Agent Coaching Centre 🔴 लाइव क्लास शुरू हो गई है!',
                     d: 'सभी छात्र तुरंत लाइव क्लास ज्वाइन करें और महत्वपूर्ण प्रश्न समझें।',
                     url: '/?tab=live',
                     act: 'live' as const
                   },
                   {
                     label: '📄 नए PDF नोट्स अपलोड',
-                    t: 'BSEB GURU 📚 नए बोर्ड परीक्षा नोट्स उपलब्ध!',
+                    t: 'Vidya Agent Coaching Centre 📚 नए बोर्ड परीक्षा नोट्स उपलब्ध!',
                     d: 'नया महत्वपूर्ण अध्याय और PDF नोट्स अपलोड कर दिया गया है। अभी खोलकर पढ़ें।',
                     url: '/?tab=downloads',
                     act: 'courses' as const
@@ -583,7 +583,7 @@ export function AdminNotificationsManager() {
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="उदा: BSEB GURU 📚 विज्ञान अध्याय 2 के नए नोट्स अपलोड!"
+                placeholder="उदा: Vidya Agent Coaching Centre 📚 विज्ञान अध्याय 2 के नए नोट्स अपलोड!"
                 className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-stone-900 focus:outline-none focus:border-red-600"
               />
             </div>
@@ -963,7 +963,7 @@ export function AdminNotificationsManager() {
                 {
                   key: 'autoNotifyOnNotes' as const,
                   title: '📄 नए PDF नोट्स / गेस पेपर',
-                  desc: '"BSEB GURU में नया नोट्स अपलोड हुआ है — [विषय] अब पढ़ें।"'
+                  desc: '"Vidya Agent Coaching Centre में नया नोट्स अपलोड हुआ है — [विषय] अब पढ़ें।"'
                 },
                 {
                   key: 'autoNotifyOnDailyTest' as const,
@@ -983,7 +983,7 @@ export function AdminNotificationsManager() {
                 {
                   key: 'autoNotifyOnVideo' as const,
                   title: '🎥 नई लाइव या रिकॉर्डेड वीडियो क्लास',
-                  desc: '"BSEB GURU में नई वीडियो क्लास जोड़ी गई है — अभी देखें।"'
+                  desc: '"Vidya Agent Coaching Centre में नई वीडियो क्लास जोड़ी गई है — अभी देखें।"'
                 }
               ].map((item) => (
                 <label

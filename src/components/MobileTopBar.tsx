@@ -24,7 +24,7 @@ export function MobileTopBar({
   const daysLeft = vipDetails?.daysRemaining;
 
   return (
-    <header className="sticky top-0 z-30 bg-[#FFFFFF]/95 backdrop-blur-md border-b border-[#EADBB8] px-3 sm:px-4 py-2.5 flex items-center justify-between shadow-xs shrink-0">
+    <header className="print:hidden sticky top-0 z-30 bg-[#FFFFFF]/95 backdrop-blur-md border-b border-[#EADBB8] px-3 sm:px-4 py-2.5 flex items-center justify-between shadow-xs shrink-0">
       {/* Left: Hamburger Menu Button & Brand */}
       <div className="flex items-center gap-2 min-w-0">
         <button
@@ -41,13 +41,13 @@ export function MobileTopBar({
           onClick={onGoHome}
           title="होम पर जाएँ"
         >
-          <AppLogo className="w-9 h-9 ring-2 ring-[#D8B45A] shadow-sm shrink-0 rounded-xl group-hover:scale-105 transition-transform" />
+          <AppLogo variant="circle" className="w-9 h-9 ring-2 ring-[#D8B45A] shadow-sm shrink-0 rounded-full group-hover:scale-105 transition-transform" />
           <div className="leading-tight min-w-0">
-            <span className="text-xs sm:text-sm font-black text-[#222222] tracking-tight block truncate flex items-center gap-1">
-              <span>BSEB</span> <span className="text-[#D8B45A] font-black">GURU</span>
+            <span className="text-xs sm:text-sm font-black text-[#222222] tracking-tight block truncate">
+              Vidya Agent Coaching Centre
             </span>
             <span className="text-[9px] font-extrabold text-[#777777] tracking-wider uppercase block truncate">
-              Class 9-10 • Topper
+              Class 9th &amp; 10th • Bihar Board
             </span>
           </div>
         </div>

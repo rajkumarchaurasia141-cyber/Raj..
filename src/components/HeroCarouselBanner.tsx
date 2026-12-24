@@ -114,7 +114,7 @@ export function HeroCarouselBanner({ onOpenVip, onExploreCourses, onSelectSubjec
                 ⚡
               </div>
               <div className="flex items-center gap-1">
-                <span className="text-xs sm:text-sm font-black tracking-tight text-white">BSEB GURU</span>
+                <span className="text-xs sm:text-sm font-black tracking-tight text-white">Vidya Agent Coaching Centre</span>
                 <span className="text-[9px] bg-amber-500 text-stone-950 px-1.5 py-0.2 rounded font-black">क्रैश कोर्स</span>
               </div>
             </div>
@@ -176,7 +176,7 @@ export function HeroCarouselBanner({ onOpenVip, onExploreCourses, onSelectSubjec
           {/* Header */}
           <div className="flex items-center justify-between gap-1.5 relative z-10">
             <div className="flex items-center gap-1.5">
-              <span className="text-xs sm:text-sm font-black text-white">पढ़ेगा BR</span>
+              <span className="text-xs sm:text-sm font-black text-white">Vidya Agent</span>
               <span className="text-[9px] bg-red-600/40 text-amber-300 border border-amber-500/30 px-1.5 py-0.2 rounded font-bold">10th BSEB</span>
             </div>
             <div className="bg-red-700 text-white px-2 py-0.5 rounded-md text-[8px] sm:text-[10px] font-black flex items-center gap-1">
@@ -240,7 +240,7 @@ export function HeroCarouselBanner({ onOpenVip, onExploreCourses, onSelectSubjec
 
               {/* Book Top */}
               <div className="pl-1.5 flex items-center justify-between">
-                <div className="text-[7px] sm:text-[9px] font-black text-amber-400">पढ़ेगा BR</div>
+                <div className="text-[7px] sm:text-[9px] font-black text-amber-400">Vidya Agent</div>
                 <div className="bg-red-600 text-white text-[6px] sm:text-[8px] font-black px-1 rounded-full border border-amber-300">
                   CLASS 10
                 </div>
@@ -348,7 +348,7 @@ export function HeroCarouselBanner({ onOpenVip, onExploreCourses, onSelectSubjec
               <div className="absolute left-0 top-0 bottom-0 w-2 sm:w-2.5 bg-gradient-to-r from-red-950 to-stone-900 border-r border-amber-500/40" />
 
               <div className="pl-1.5 flex items-center justify-between">
-                <div className="text-[7px] sm:text-[9px] font-black text-amber-400">पढ़ेगा BR</div>
+                <div className="text-[7px] sm:text-[9px] font-black text-amber-400">Vidya Agent</div>
                 <div className="bg-red-600 text-white text-[6px] sm:text-[8px] font-black px-1 rounded-full border border-amber-300">
                   CLASS 10
                 </div>

@@ -31,7 +31,7 @@ export function PaidCourseModal({ isOpen, onClose, onSelectSubject, onOpenPaidTe
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-extrabold text-base tracking-wide">Padhega Bihar - Topper Batch</h3>
+              <h3 className="font-extrabold text-base tracking-wide">Vidya Agent Coaching Centre - Topper Batch</h3>
               <p className="text-[11px] text-indigo-200">बिहार बोर्ड कक्षा 10वीं संपूर्ण तैयारी (फुल सिलेबस)</p>
             </div>
           </div>
@@ -141,7 +141,7 @@ export function PaidCourseModal({ isOpen, onClose, onSelectSubject, onOpenPaidTe
 
           <a
             href="#about"
-            onClick={(e) => { e.preventDefault(); alert('Padhega Bihar - Bihar Board Class 10 Topper App फुल सिलेबस.\nDirector: Raj Kumar Chaurasia.\nHelpline: 9241511070'); }}
+            onClick={(e) => { e.preventDefault(); alert('Vidya Agent Coaching Centre - Bihar Board Class 10 Topper App फुल सिलेबस.\nDirector: Raj Kumar Chaurasia.\nHelpline: 9241511070'); }}
             className="flex flex-col items-center justify-center py-1.5 px-1 bg-amber-600 hover:bg-amber-700 text-stone-950 font-black rounded-xl transition-all shadow-xs"
           >
             <Users className="w-4 h-4 mb-0.5" />

@@ -116,7 +116,7 @@ export function InstallAppBanner() {
   if (installed || !showBanner) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-40 max-w-md mx-auto bg-[#FFFFFF] border border-[#EADBB8] text-[#222222] p-3.5 sm:p-4 rounded-3xl shadow-lg backdrop-blur-xl animate-fade-in flex items-center justify-between gap-3">
+    <div className="print:hidden fixed bottom-4 left-4 right-4 z-40 max-w-md mx-auto bg-[#FFFFFF] border border-[#EADBB8] text-[#222222] p-3.5 sm:p-4 rounded-3xl shadow-lg backdrop-blur-xl animate-fade-in flex items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         <AppLogo className="w-11 h-11 ring-2 ring-[#D8B45A] shrink-0 shadow-xs rounded-2xl" />
         <div>

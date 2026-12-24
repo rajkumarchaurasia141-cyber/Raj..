@@ -789,7 +789,7 @@ export function LiveClassesView({ onOpenVip }: LiveClassesViewProps) {
   const handleShareVideo = async (cls: LiveClass, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     const shareUrl = window.location.origin + '/?tab=live&video=' + encodeURIComponent(cls.id);
-    const shareTitle = `${cls.title} | BSEB GURU Live`;
+    const shareTitle = `${cls.title} | Vidya Agent Coaching Centre Live`;
     try {
       if (navigator.share) {
         await navigator.share({
@@ -1169,7 +1169,7 @@ export function LiveClassesView({ onOpenVip }: LiveClassesViewProps) {
               <div className="leading-none">
                 <div className="flex items-center gap-1">
                   <span className="font-black text-base sm:text-lg tracking-tight">
-                    BSEB GURU
+                    Vidya Agent Coaching Centre
                   </span>
                   <span className="bg-red-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded uppercase">
                     LIVE
@@ -1687,7 +1687,7 @@ export function LiveClassesView({ onOpenVip }: LiveClassesViewProps) {
                         darkMode ? 'text-stone-400' : 'text-slate-500'
                       }`}
                     >
-                      BSEB GURU (Official Bihar Board Class 10 Faculty)
+                      Vidya Agent Coaching Centre (Official Bihar Board Class 10 Faculty)
                     </div>
                   </div>
                 </div>

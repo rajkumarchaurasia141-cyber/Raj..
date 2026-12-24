@@ -1,22 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  BookOpen, 
-  Award, 
-  HelpCircle, 
-  Sparkles, 
-  CheckCircle2, 
-  Clock, 
-  Check, 
-  Lightbulb,
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import {
+  Check,
   Copy,
   ChevronRight,
   ChevronLeft,
   Volume2,
   VolumeX,
-  FileText
+  Printer,
+  BookOpen,
+  ScrollText,
+  Clock,
+  Layers,
 } from 'lucide-react';
 import { speakHindiText, stopHindiSpeech } from '../utils/speechHelper';
-import { useAuth } from '../context/AuthContext';
 import {
   getMathChapterExercises,
   cleanMathAndMarkdownText,
@@ -25,29 +21,135 @@ import {
 interface ChapterContentRendererProps {
   activeTab: 'intro' | 'notes' | 'tips' | 'qna' | 'mcq';
   currentChapter: any;
+  subjectName?: string;
   isMathSubject?: boolean;
   onStartPaidTest: () => void;
+}
+
+type ViewMode = 'flipbook' | 'continuous';
+type ScopeMode = 'tab' | 'full';
+
+interface PaginatedBlock {
+  id: string;
+  weight: number;
+  render: () => React.ReactNode;
+}
+
+// Target character/layout weight per A4 page for crisp, high-density pagination
+const A4_PAGE_WEIGHT_BUDGET = 1850;
+const FOOTER_TEXT = 'Vidya Agent Coaching Centre | Motipur (Director: Raj Sir)';
+
+/**
+ * Splits a list of weighted blocks into balanced A4 pages.
+ * Guarantees every page has at least 1 block and keeps headings paired with their content.
+ */
+function paginateBlocks(blocks: PaginatedBlock[], budget = A4_PAGE_WEIGHT_BUDGET): PaginatedBlock[][] {
+  if (blocks.length === 0) return [];
+
+  const pages: PaginatedBlock[][] = [];
+  let current: PaginatedBlock[] = [];
+  let used = 0;
+
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    const nextWeight = block.weight;
+
+    if (current.length > 0 && used + nextWeight > budget) {
+      pages.push(current);
+      current = [block];
+      used = nextWeight;
+    } else {
+      current.push(block);
+      used += nextWeight;
+    }
+  }
+
+  if (current.length > 0) {
+    pages.push(current);
+  }
+
+  return pages;
+}
+
+/**
+ * Strips decorative box-drawing rules (like ━━━ or ───) used in raw text data.
+ */
+function isDecorativeDivider(line: string): boolean {
+  const trimmed = line.trim();
+  return trimmed.length > 0 && /^[━─═\-_•*]{4,}$/.test(trimmed);
+}
+
+/**
+ * Renders inline quoted terms with subtle dark bold ink-saving emphasis (no colored pills).
+ */
+function renderInlineEmphasis(raw: any): React.ReactNode {
+  const safeStr = cleanMathAndMarkdownText(raw);
+  const parts = safeStr.split(/(['"][^'"]+['"])/g);
+  return parts.map((part, i) => {
+    if (
+      (part.startsWith("'") && part.endsWith("'")) ||
+      (part.startsWith('"') && part.endsWith('"'))
+    ) {
+      return (
+        <strong key={`em-${i}`} className="font-semibold text-gray-900">
+          {part}
+        </strong>
+      );
+    }
+    return part;
+  });
 }
 
 export const ChapterContentRenderer: React.FC<ChapterContentRendererProps> = ({
   activeTab,
   currentChapter,
+  subjectName = 'Bihar Board Class 10th',
   isMathSubject = false,
-  onStartPaidTest
+  onStartPaidTest,
 }) => {
-  const { isAdmin } = useAuth();
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [selectedExerciseIndex, setSelectedExerciseIndex] = useState<number>(0);
 
-  // Reset selected exercise & MCQ answers when switching chapters
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    try {
+      const saved = localStorage.getItem('vidya_notes_view_mode');
+      return saved === 'continuous' ? 'continuous' : 'flipbook';
+    } catch {
+      return 'flipbook';
+    }
+  });
+
+  const [scopeMode, setScopeMode] = useState<ScopeMode>('tab');
+  const [currentPage, setCurrentPage] = useState<number>(0);
+  const [flipDirection, setFlipDirection] = useState<'next' | 'prev' | null>(null);
+  const [flipAnimKey, setFlipAnimKey] = useState<number>(0);
+
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const handleSetViewMode = (mode: ViewMode) => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('vidya_notes_view_mode', mode);
+    } catch {}
+  };
+
+  // Reset exercise & MCQ selections when switching chapters
   useEffect(() => {
     setSelectedExerciseIndex(0);
     setSelectedAnswers({});
+    setCurrentPage(0);
+    setFlipDirection(null);
   }, [currentChapter?.chapter_no]);
 
-  // Stop speech when switching chapters or tabs
+  // Reset page index when switching tab, scope, or math exercise
+  useEffect(() => {
+    setCurrentPage(0);
+    setFlipDirection(null);
+  }, [activeTab, scopeMode, selectedExerciseIndex]);
+
+  // Stop speech when switching chapters/tabs/exercises
   useEffect(() => {
     stopHindiSpeech();
     setIsPlayingAudio(false);
@@ -61,8 +163,13 @@ export const ChapterContentRenderer: React.FC<ChapterContentRendererProps> = ({
     : undefined;
 
   const exercisesList = mathChapterExercises?.exercises || [];
-  const activeExercise =
-    exercisesList[selectedExerciseIndex] || exercisesList[0] || null;
+  const activeExercise = exercisesList[selectedExerciseIndex] || exercisesList[0] || null;
+
+  const handleCopyText = useCallback((text: string, key: string) => {
+    navigator.clipboard?.writeText(text);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 1800);
+  }, []);
 
   const handleReadAloud = () => {
     if (isPlayingAudio) {
@@ -77,18 +184,33 @@ export const ChapterContentRenderer: React.FC<ChapterContentRendererProps> = ({
         .map((q) => `${q.qNo}: ${q.question}. हल: ${q.solution.join(' ')} ${q.answer}`)
         .join('. ')}`;
     } else if (activeTab === 'intro') {
-      textToRead = cleanMathAndMarkdownText(currentChapter?.intro_hindi || currentChapter?.chapter_name_hindi || '');
+      textToRead = cleanMathAndMarkdownText(
+        currentChapter?.intro_hindi || currentChapter?.chapter_name_hindi || ''
+      );
     } else if (activeTab === 'notes') {
       textToRead = cleanMathAndMarkdownText(currentChapter?.notes_hindi || '');
     } else if (activeTab === 'tips') {
       textToRead = cleanMathAndMarkdownText(
-        Array.isArray(currentChapter?.tips) ? currentChapter.tips.join('. ') : (currentChapter?.topper_tips || currentChapter?.tips || '')
+        Array.isArray(currentChapter?.tips)
+          ? currentChapter.tips.join('. ')
+          : currentChapter?.topper_tips || currentChapter?.tips || ''
       );
     } else if (activeTab === 'qna') {
       const qaList = currentChapter?.subjective_qa || currentChapter?.important_qna || [];
-      textToRead = Array.isArray(qaList) 
-        ? qaList.map((q: any) => `प्रश्न: ${cleanMathAndMarkdownText(q.question)}. उत्तर: ${cleanMathAndMarkdownText(q.answer)}`).join('. ') 
+      textToRead = Array.isArray(qaList)
+        ? qaList
+            .map(
+              (q: any) =>
+                `प्रश्न: ${cleanMathAndMarkdownText(q.question)}. उत्तर: ${cleanMathAndMarkdownText(q.answer)}`
+            )
+            .join('. ')
         : '';
+    } else if (activeTab === 'mcq') {
+      const mcqs = currentChapter?.mcq || [];
+      textToRead = mcqs
+        .slice(0, 15)
+        .map((m: any, i: number) => `प्रश्न ${i + 1}: ${cleanMathAndMarkdownText(m.question)}`)
+        .join('. ');
     }
 
     if (!textToRead.trim()) {
@@ -103,892 +225,1067 @@ export const ChapterContentRenderer: React.FC<ChapterContentRendererProps> = ({
     );
   };
 
-  const handleCopyQA = (text: string, idx: number) => {
-    navigator.clipboard?.writeText(text);
-    setCopiedIndex(idx);
-    setTimeout(() => setCopiedIndex(null), 2000);
-  };
+  // --- Block Builders (High-Density Plain White Ink-Saving Layout) ---
 
-  // Helper to highlight terms in quotes or specific keywords after sanitizing raw LaTeX/Markdown
-  const highlightKeywords = (str: any) => {
-    const safeStr = cleanMathAndMarkdownText(str);
-    const parts = safeStr.split(/(['"][^'"]+['"])/g);
-    return parts.map((part, i) => {
-      if ((part.startsWith("'") && part.endsWith("'")) || (part.startsWith('"') && part.endsWith('"'))) {
-        return (
-          <span key={`hl-${i}`} className="font-bold text-rose-800 bg-rose-50 px-1.5 py-0.5 rounded-md mx-0.5 border border-rose-200/60">
-            {part.slice(1, -1)}
-          </span>
-        );
-      }
-      return part;
-    });
-  };
+  const buildIntroBlocks = useCallback((rawText: string): PaginatedBlock[] => {
+    const blocks: PaginatedBlock[] = [];
+    if (!rawText) {
+      blocks.push({
+        id: 'intro-empty',
+        weight: 200,
+        render: () => (
+          <p className="text-xs text-gray-500 py-4 text-center">
+            इस अध्याय का पाठ परिचय जल्द ही उपलब्ध होगा।
+          </p>
+        ),
+      });
+      return blocks;
+    }
 
-  // Helper to format general notes text with styled headers, bullet points and highlights
-  const renderFormattedNotes = (rawText: string) => {
-    if (!rawText) return null;
+    const lines = String(cleanMathAndMarkdownText(rawText))
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0 && !isDecorativeDivider(l));
 
-    const sanitizedText = cleanMathAndMarkdownText(rawText);
-    const lines = String(sanitizedText).split('\n');
-    const elements: React.ReactNode[] = [];
-    let currentBlock: string[] = [];
+    let bioRows: { label: string; value: string }[] = [];
+    let sectionIdx = 0;
 
-    const flushCurrentBlock = (key: string) => {
-      if (currentBlock.length > 0) {
-        const text = currentBlock.join('\n').trim();
-        if (text) {
-          elements.push(
-            <div key={key} className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-slate-300 transition-all leading-relaxed text-slate-800 text-[14.5px] font-normal">
-              {String(text || '').split('\n').map((l, lIdx) => {
-                const trimmedLine = l.trim();
-                if (!trimmedLine) return null;
-                // Bullet lines
-                if (trimmedLine.startsWith('▶') || trimmedLine.startsWith('•') || trimmedLine.startsWith('●') || trimmedLine.startsWith('-')) {
-                  const cleanLine = trimmedLine.replace(/^[▶•●\-*]+\s*/, '');
-                  return (
-                    <div key={`bullet-${lIdx}`} className="flex items-start gap-2.5 my-2">
-                      <span className="w-2 h-2 rounded-full bg-rose-500 mt-2 shrink-0"></span>
-                      <span className="text-slate-800 leading-relaxed font-medium">
-                        {highlightKeywords(cleanLine)}
-                      </span>
-                    </div>
-                  );
-                }
-                return (
-                  <p key={`p-${lIdx}`} className="mb-2 last:mb-0">
-                    {highlightKeywords(trimmedLine)}
-                  </p>
-                );
-              })}
+    const flushBioTable = () => {
+      if (bioRows.length === 0) return;
+      const snapshot = [...bioRows];
+      const key = `intro-bio-${sectionIdx++}`;
+      const approxChars = snapshot.reduce((acc, r) => acc + r.label.length + r.value.length, 0);
+      bioRows = [];
+
+      blocks.push({
+        id: key,
+        weight: Math.max(180, approxChars * 0.78 + snapshot.length * 38),
+        render: () => (
+          <div className="a4-avoid-break border border-gray-300 bg-white mb-2.5">
+            <div className="divide-y divide-gray-200">
+              {snapshot.map((row, rIdx) => (
+                <div
+                  key={`${key}-r-${rIdx}`}
+                  className="grid grid-cols-[110px_1fr] sm:grid-cols-[145px_1fr] text-[12.5px] leading-[1.45]"
+                >
+                  <div className="px-2.5 py-1.5 font-bold text-gray-900 bg-gray-50 border-r border-gray-200">
+                    {row.label}
+                  </div>
+                  <div className="px-2.5 py-1.5 text-gray-900">
+                    {renderInlineEmphasis(row.value)}
+                  </div>
+                </div>
+              ))}
             </div>
-          );
-        }
-        currentBlock = [];
-      }
+          </div>
+        ),
+      });
     };
 
-    lines.forEach((line, idx) => {
-      const trimmed = cleanMathAndMarkdownText(line.trim());
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
 
       // Section Banner: 【 ... 】
-      if (trimmed.startsWith('【') && trimmed.endsWith('】')) {
-        flushCurrentBlock(`flush-before-${idx}`);
-        const title = trimmed.replace(/[【】]/g, '');
-        elements.push(
-          <div key={`section-hdr-${idx}`} className="mt-4 mb-3 p-3.5 rounded-2xl bg-gradient-to-r from-rose-700 via-red-600 to-amber-600 text-white shadow-sm flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-white/20 text-white shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[10px] uppercase font-bold tracking-widest text-amber-200 block">महत्वपूर्ण खंड</span>
-              <h3 className="font-black text-sm sm:text-base text-white tracking-wide">{title}</h3>
-            </div>
-          </div>
-        );
-        return;
+      if (line.startsWith('【') && line.endsWith('】')) {
+        flushBioTable();
+        const title = line.replace(/[【】]/g, '').trim();
+        blocks.push({
+          id: `intro-sec-${i}`,
+          weight: 90,
+          render: () => (
+            <h3 className="a4-avoid-break text-[13px] font-bold text-gray-900 uppercase tracking-wide border-b border-gray-800 pb-1 mt-1 mb-2">
+              {title}
+            </h3>
+          ),
+        });
+        continue;
       }
 
-      // Major Subheading (e.g. १. जाति प्रथा का मुख्य दोष: or 1. or क.)
-      const isMajorSubheading = /^[१२३४५६७८९०0-9]+[.)]\s+/.test(trimmed) && trimmed.includes(':');
-      if (isMajorSubheading) {
-        flushCurrentBlock(`flush-sub-${idx}`);
-        elements.push(
-          <div key={`subhdr-${idx}`} className="mt-4 mb-2 p-3 bg-gradient-to-r from-blue-50 via-indigo-50/50 to-transparent border-l-4 border-indigo-600 rounded-r-xl flex items-center gap-2.5">
-            <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-black flex items-center justify-center shrink-0">
-              {trimmed.charAt(0)}
-            </span>
-            <h4 className="font-extrabold text-indigo-950 text-sm sm:text-[15px]">
-              {trimmed.replace(/^[१२३४५६७८९०0-9]+[.)]\s*/, '')}
+      // Bullet line (may be compact key-value bio OR titled section heading like "● पाठ का ऐतिहासिक संदर्भ:")
+      if (line.startsWith('●') || line.startsWith('•') || line.startsWith('-')) {
+        const cleanLine = line.replace(/^[●•\-*]+\s*/, '');
+        const colonIdx = cleanLine.indexOf(':');
+        if (colonIdx > 0 && colonIdx <= 34) {
+          const label = cleanLine.slice(0, colonIdx).trim();
+          const value = cleanLine.slice(colonIdx + 1).trim();
+
+          if (!value) {
+            // It's a subheading introducing the next paragraph(s)
+            flushBioTable();
+            blocks.push({
+              id: `intro-sub-${i}`,
+              weight: 70,
+              render: () => (
+                <h4 className="a4-avoid-break text-[13px] font-bold text-gray-900 border-b border-gray-300 pb-0.5 mt-2.5 mb-1">
+                  {label}
+                </h4>
+              ),
+            });
+            continue;
+          }
+
+          bioRows.push({ label, value });
+          continue;
+        }
+
+        flushBioTable();
+        blocks.push({
+          id: `intro-blt-${i}`,
+          weight: Math.max(60, cleanLine.length * 0.9),
+          render: () => (
+            <div className="a4-avoid-break flex items-start gap-2 text-[12.5px] leading-[1.45] text-gray-900 mb-1 pl-1">
+              <span className="font-bold text-gray-700 mt-0.5 shrink-0">•</span>
+              <span>{renderInlineEmphasis(cleanLine)}</span>
+            </div>
+          ),
+        });
+        continue;
+      }
+
+      // Standalone short heading ending with colon
+      if (line.endsWith(':') && line.length < 48) {
+        flushBioTable();
+        const headingText = line.replace(/:$/, '').trim();
+        blocks.push({
+          id: `intro-hd-${i}`,
+          weight: 70,
+          render: () => (
+            <h4 className="a4-avoid-break text-[13px] font-bold text-gray-900 border-b border-gray-300 pb-0.5 mt-2.5 mb-1">
+              {headingText}
             </h4>
-          </div>
-        );
-        return;
+          ),
+        });
+        continue;
       }
 
-      currentBlock.push(trimmed);
-    });
+      // Regular paragraph
+      flushBioTable();
+      blocks.push({
+        id: `intro-p-${i}`,
+        weight: Math.max(90, line.length * 0.92 + 25),
+        render: () => (
+          <p className="text-[12.5px] leading-[1.5] text-gray-900 text-justify mb-1.5">
+            {renderInlineEmphasis(line)}
+          </p>
+        ),
+      });
+    }
 
-    flushCurrentBlock('flush-final');
-    return elements;
-  };
+    flushBioTable();
+    return blocks;
+  }, []);
 
-  // Helper specifically for Chapter Intro & Author context
-  const renderIntroContent = (rawText: string) => {
-    if (!rawText) return null;
+  const buildNotesBlocks = useCallback((rawText: string): PaginatedBlock[] => {
+    const blocks: PaginatedBlock[] = [];
+    if (!rawText) {
+      blocks.push({
+        id: 'notes-empty',
+        weight: 200,
+        render: () => (
+          <p className="text-xs text-gray-500 py-4 text-center">
+            इस अध्याय के विस्तृत नोट्स अभी उपलब्ध नहीं हैं।
+          </p>
+        ),
+      });
+      return blocks;
+    }
 
-    const sanitizedText = cleanMathAndMarkdownText(rawText);
-    const lines = String(sanitizedText).split('\n');
-    const elements: React.ReactNode[] = [];
-    let currentParagraphs: string[] = [];
+    const lines = String(cleanMathAndMarkdownText(rawText))
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0 && !isDecorativeDivider(l));
 
-    const flushParagraphs = (key: string) => {
-      if (currentParagraphs.length > 0) {
-        const joinedText = currentParagraphs.join('\n').trim();
-        if (joinedText) {
-          elements.push(
-            <div key={key} className="p-5 sm:p-6 rounded-3xl bg-white border-2 border-slate-200/90 shadow-xs hover:border-slate-300 transition-all leading-relaxed text-slate-800 text-[15px] sm:text-base font-normal space-y-3.5">
-              {joinedText.split('\n').map((para, pIdx) => {
-                const trimmedPara = para.trim();
-                if (!trimmedPara) return null;
-                if (trimmedPara.startsWith('●') || trimmedPara.startsWith('•') || trimmedPara.startsWith('-')) {
-                  const cleanText = trimmedPara.replace(/^[●•\-*]+\s*/, '');
-                  const colonSplit = cleanText.split(/:\s*(.*)/);
-                  const label = colonSplit.length > 1 ? colonSplit[0] : '';
-                  const rest = colonSplit.length > 1 ? colonSplit[1] : cleanText;
+    // Group subheading with its immediate body lines so headings never orphan at page bottom
+    let currentGroup: { heading?: string; items: string[] } = { items: [] };
+    let groupIdx = 0;
 
+    const flushGroup = () => {
+      if (!currentGroup.heading && currentGroup.items.length === 0) return;
+      const g = currentGroup;
+      const key = `note-grp-${groupIdx++}`;
+      const textWeight =
+        (g.heading?.length || 0) * 1.1 +
+        g.items.reduce((sum, l) => sum + l.length * 0.9 + 22, 0);
+
+      currentGroup = { items: [] };
+
+      blocks.push({
+        id: key,
+        weight: Math.max(100, textWeight),
+        render: () => (
+          <div className="a4-avoid-break mb-2.5">
+            {g.heading && (
+              <h4 className="text-[13px] font-bold text-gray-900 border-b border-gray-400 pb-0.5 mb-1">
+                {g.heading}
+              </h4>
+            )}
+            <div className="space-y-0.5">
+              {g.items.map((item, idx) => {
+                if (
+                  item.startsWith('▶') ||
+                  item.startsWith('•') ||
+                  item.startsWith('●') ||
+                  item.startsWith('-')
+                ) {
+                  const cleanLine = item.replace(/^[▶•●\-*]+\s*/, '');
+                  const colonIdx = cleanLine.indexOf(':');
+                  const hasLabel = colonIdx > 0 && colonIdx <= 34;
                   return (
-                    <div key={`intro-bullet-${pIdx}`} className="flex items-start gap-3 my-3 p-3.5 rounded-2xl bg-amber-50/40 border border-amber-200/60">
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-600 mt-2 shrink-0"></span>
+                    <div
+                      key={`${key}-i-${idx}`}
+                      className="flex items-start gap-1.5 text-[12.5px] leading-[1.45] text-gray-900"
+                    >
+                      <span className="font-bold text-gray-700 shrink-0">•</span>
                       <div className="flex-1">
-                        {label ? (
-                          <span className="font-black text-stone-900 text-sm sm:text-[15px] block sm:inline sm:mr-2">
-                            {label}:
-                          </span>
-                        ) : null}
-                        <span className="text-stone-800 font-medium text-sm sm:text-[15px] leading-relaxed">
-                          {highlightKeywords(rest)}
-                        </span>
+                        {hasLabel ? (
+                          <>
+                            <strong className="font-bold text-gray-900">
+                              {cleanLine.slice(0, colonIdx + 1)}{' '}
+                            </strong>
+                            <span>{renderInlineEmphasis(cleanLine.slice(colonIdx + 1).trim())}</span>
+                          </>
+                        ) : (
+                          renderInlineEmphasis(cleanLine)
+                        )}
                       </div>
                     </div>
                   );
                 }
+
+                // Indented sub-points like (क), (ख), १., २.
+                const isSubItem = /^\([कखगघङa-z0-9]+\)|^[१२३४५६७८९०0-9]+[.)]\s/.test(item);
                 return (
-                  <p key={`intro-p-${pIdx}`} className="mb-3 last:mb-0 leading-relaxed text-slate-800 text-[15px] sm:text-base font-normal">
-                    {highlightKeywords(trimmedPara)}
+                  <p
+                    key={`${key}-i-${idx}`}
+                    className={`text-[12.5px] leading-[1.45] text-gray-900 ${
+                      isSubItem ? 'pl-4' : ''
+                    }`}
+                  >
+                    {renderInlineEmphasis(item)}
                   </p>
                 );
               })}
             </div>
-          );
-        }
-        currentParagraphs = [];
-      }
+          </div>
+        ),
+      });
     };
 
-    lines.forEach((line, idx) => {
-      const trimmed = cleanMathAndMarkdownText(line.trim());
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
 
-      if (trimmed.startsWith('【') && trimmed.endsWith('】')) {
-        flushParagraphs(`flush-before-${idx}`);
-        const title = trimmed.replace(/[【】]/g, '');
-        elements.push(
-          <div key={`intro-banner-${idx}`} className="my-4 p-4 sm:p-6 rounded-3xl bg-gradient-to-r from-red-700 via-rose-600 to-amber-600 text-white shadow-md flex items-center gap-4 border-2 border-amber-300">
-            <div className="p-3.5 rounded-2xl bg-white/20 text-white shrink-0 shadow-inner">
-              <Sparkles className="w-6 h-6 sm:w-7 sm:h-7" />
-            </div>
-            <div>
-              <span className="text-[11px] uppercase font-black tracking-widest text-amber-200 block">
-                BSEB फुल सिलेबस • आधिकारिक पाठ्यक्रम परिचय
-              </span>
-              <h3 className="font-black text-base sm:text-xl text-white tracking-wide mt-0.5">
-                {title}
-              </h3>
-            </div>
-          </div>
-        );
-        return;
+      if (line.startsWith('【') && line.endsWith('】')) {
+        flushGroup();
+        const title = line.replace(/[【】]/g, '').trim();
+        blocks.push({
+          id: `note-banner-${i}`,
+          weight: 85,
+          render: () => (
+            <h3 className="a4-avoid-break text-[13px] font-bold text-gray-900 uppercase tracking-wide border-b border-gray-800 pb-1 mt-1 mb-2">
+              {title}
+            </h3>
+          ),
+        });
+        continue;
       }
 
-      const isIntroHeading = 
-        trimmed === 'लेखक परिचय:' || 
-        trimmed === 'लेखक परिचय' ||
-        trimmed === 'पाठ का सारांश एवं मूल संवेदना:' || 
-        trimmed === 'पाठ का सारांश एवं मूल संवेदना' ||
-        trimmed === 'पाठ का ऐतिहासिक संदर्भ:' ||
-        trimmed === 'पाठ का मूल संदेश:';
-
-      if (isIntroHeading || (trimmed.endsWith(':') && trimmed.length < 40 && !trimmed.startsWith('●') && !trimmed.startsWith('-'))) {
-        flushParagraphs(`flush-before-heading-${idx}`);
-        const headingText = trimmed.replace(/:$/, '');
-        
-        let iconBg = 'bg-rose-600 text-white';
-        let borderColor = 'border-rose-600';
-        let gradientBg = 'from-rose-100/80 via-orange-50/50 to-transparent';
-
-        if (headingText.includes('लेखक') || headingText.includes('संदर्भ')) {
-          iconBg = 'bg-indigo-700 text-white';
-          borderColor = 'border-indigo-600';
-          gradientBg = 'from-indigo-100/80 via-blue-50/50 to-transparent';
-        } else if (headingText.includes('सारांश') || headingText.includes('संवेदना') || headingText.includes('संदेश')) {
-          iconBg = 'bg-amber-600 text-stone-950';
-          borderColor = 'border-amber-500';
-          gradientBg = 'from-amber-100/80 via-orange-50/50 to-transparent';
-        }
-
-        elements.push(
-          <div key={`intro-heading-${idx}`} className={`mt-6 mb-3 p-4 sm:p-5 bg-gradient-to-r ${gradientBg} border-l-6 ${borderColor} rounded-r-3xl shadow-xs flex items-center gap-4`}>
-            <div className={`p-3 rounded-2xl ${iconBg} shadow-sm shrink-0`}>
-              {headingText.includes('लेखक') ? <BookOpen className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
-            </div>
-            <div>
-              <span className="text-[10px] uppercase font-black tracking-wider text-stone-600 block">
-                अध्याय मुख्य बिंदु (Key Section)
-              </span>
-              <h4 className="font-black text-stone-950 text-lg sm:text-xl tracking-tight mt-0.5">
-                {headingText}
-              </h4>
-            </div>
-          </div>
-        );
-        return;
+      const isMajorSubheading =
+        /^[१२३४५६७८९०0-9]+[.)]\s+/.test(line) && (line.includes(':') || line.includes('?'));
+      if (isMajorSubheading) {
+        flushGroup();
+        currentGroup = { heading: line, items: [] };
+        continue;
       }
 
-      currentParagraphs.push(trimmed);
-    });
+      currentGroup.items.push(line);
+      // Break overly long groups so they still paginate naturally on A4
+      const approxLen = currentGroup.items.reduce((s, x) => s + x.length, 0);
+      if (approxLen > 750) {
+        flushGroup();
+      }
+    }
 
-    flushParagraphs('flush-final-intro');
-    return elements;
-  };
+    flushGroup();
+    return blocks;
+  }, []);
 
-  return (
-    <div className="space-y-4">
-      {/* Official Disha/Topper Style Notes Header Banner */}
-      <div className="bg-gradient-to-r from-red-700 via-red-600 to-amber-600 rounded-2xl shadow-md p-3 text-white flex items-center justify-between border-2 border-amber-400">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-white text-red-700 flex items-center justify-center font-black shadow-inner text-sm uppercase">
-            PB
-          </div>
-          <div>
-            <span className="bg-amber-400 text-stone-950 font-black text-[9px] px-2 py-0.5 rounded-full uppercase tracking-wider">
-              Class 10th BSEB फुल सिलेबस
-            </span>
-            <h4 className="font-black text-sm sm:text-base tracking-tight text-white mt-0.5">
-              {isMathSubject ? 'NCERT गणित — संपूर्ण प्रश्नावली हल' : 'PADHEGA BIHAR — HINDI FULL NOTES'}
-            </h4>
-          </div>
-        </div>
+  const buildTipsBlocks = useCallback((rawText: string): PaginatedBlock[] => {
+    const blocks: PaginatedBlock[] = [];
+    if (!rawText) {
+      blocks.push({
+        id: 'tips-empty',
+        weight: 180,
+        render: () => (
+          <p className="text-xs text-gray-500 py-4 text-center">
+            इस अध्याय के टॉपर टिप्स जल्द ही उपलब्ध होंगे।
+          </p>
+        ),
+      });
+      return blocks;
+    }
 
-        <div className="flex items-center gap-2 bg-black/20 p-1.5 rounded-xl border border-white/20">
-          <div className="w-9 h-9 rounded-lg overflow-hidden border border-amber-300 bg-stone-900 shrink-0 flex items-center justify-center">
-            <span className="text-[10px] font-black text-amber-300">RK</span>
-          </div>
-          <div className="text-right hidden sm:block">
-            <span className="text-[9px] text-amber-200 block font-bold leading-none">BY - DIRECTOR</span>
-            <span className="text-xs font-black text-white tracking-wide">Raj Kumar Chaurasia</span>
-          </div>
-        </div>
-      </div>
+    const lines = String(cleanMathAndMarkdownText(rawText))
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0 && !isDecorativeDivider(l));
 
-      {/* Audio Read-Aloud Floating Banner */}
-      <div className="bg-gradient-to-r from-red-700 via-rose-600 to-amber-600 text-white p-3.5 rounded-2xl shadow-md flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className={`w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center ${isPlayingAudio ? 'animate-pulse bg-white text-red-700' : 'text-white'}`}>
-            <Volume2 className="w-5 h-5" />
-          </div>
-          <div>
-            <h5 className="font-extrabold text-xs sm:text-sm">ऑडियो नोट्स शिक्षक (Voice Teacher)</h5>
-            <p className="text-[11px] text-amber-100">
-              {isPlayingAudio ? 'ऑडियो बज रहा है... ध्यान से सुनें' : 'बटन दबाकर इस प्रश्नावली / पाठ को बोलकर सुनें'}
-            </p>
-          </div>
-        </div>
+    let currentGroup: { heading?: string; items: string[] } = { items: [] };
+    let groupIdx = 0;
 
-        <button
-          onClick={handleReadAloud}
-          className={`px-4 py-2 rounded-xl text-xs font-black shadow transition-all cursor-pointer flex items-center gap-1.5 ${
-            isPlayingAudio 
-              ? 'bg-white text-red-700 hover:bg-amber-50 animate-bounce' 
-              : 'bg-amber-500 hover:bg-amber-400 text-stone-950'
-          }`}
-        >
-          {isPlayingAudio ? (
-            <>
-              <VolumeX className="w-4 h-4" /> बंद करें (Stop)
-            </>
-          ) : (
-            <>
-              <Volume2 className="w-4 h-4" /> ऑडियो सुनें (Play)
-            </>
-          )}
-        </button>
-      </div>
+    const flush = () => {
+      if (!currentGroup.heading && currentGroup.items.length === 0) return;
+      const g = currentGroup;
+      const key = `tip-grp-${groupIdx++}`;
+      const weight =
+        (g.heading?.length || 0) * 1.1 +
+        g.items.reduce((s, x) => s + x.length * 0.9 + 20, 0);
+      currentGroup = { items: [] };
 
-      {/* 1. पाठ परिचय (INTRO) */}
-      {activeTab === 'intro' && !isMathSubject && (
-        <div className="space-y-4 animate-fade-in">
-          <div className="p-4 sm:p-5 bg-gradient-to-r from-amber-500/20 via-orange-50 to-rose-50 border border-amber-300/80 rounded-3xl flex items-start gap-3.5 shadow-xs">
-            <div className="p-2.5 bg-gradient-to-br from-amber-500 to-red-500 text-white rounded-2xl shadow-sm shrink-0 mt-0.5">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full">
-                  पाठ परिचय एवं लेखक संदर्भ
-                </span>
-                <span className="bg-rose-100 text-rose-800 text-[11px] font-bold px-2 py-0.5 rounded-full">
-                  BSEB अनिवार्य
-                </span>
-              </div>
-              <h4 className="text-stone-950 font-black text-sm sm:text-base">
-                {cleanMathAndMarkdownText(currentChapter.chapter_name_hindi || 'अध्याय का संक्षिप्त परिचय')}
+      blocks.push({
+        id: key,
+        weight: Math.max(90, weight),
+        render: () => (
+          <div className="a4-avoid-break mb-2.5 border-b border-gray-200 pb-2 last:border-b-0">
+            {g.heading && (
+              <h4 className="text-[13px] font-bold text-gray-900 mb-1">
+                {g.heading}
               </h4>
-              <p className="text-xs text-stone-600 mt-1 leading-relaxed">
-                बोर्ड परीक्षा में इस पाठ के मुख्य बिंदुओं और मूल उद्देश्य से प्रश्न अवश्य पूछे जाते हैं।
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3.5">
-            {currentChapter.intro_hindi ? (
-              renderIntroContent(currentChapter.intro_hindi)
-            ) : (
-              <div className="p-6 bg-white rounded-2xl border border-slate-200 text-center text-slate-500 text-xs">
-                इस अध्याय का पाठ परिचय जल्द ही उपलब्ध होगा।
-              </div>
             )}
-          </div>
-        </div>
-      )}
+            <div className="space-y-0.5">
+              {g.items.map((item, idx) => {
+                const isBullet = item.startsWith('•') || item.startsWith('●') || item.startsWith('-');
+                const clean = item.replace(/^[•●\-*]+\s*/, '');
+                const hasAnswer = clean.includes('उत्तर:') || clean.includes('उत्तर :');
+                const colonIdx = clean.indexOf(':');
+                const hasLabel = !hasAnswer && isBullet && colonIdx > 0 && colonIdx <= 30;
 
-      {/* 2. विस्तृत नोट्स (NOTES) */}
-      {activeTab === 'notes' && !isMathSubject && (
-        <div className="space-y-4 animate-fade-in">
-          <div className="p-4 rounded-3xl bg-gradient-to-r from-blue-600/15 via-indigo-50 to-purple-50 border border-blue-200/80 flex items-center justify-between gap-3 shadow-xs">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-indigo-600 text-white rounded-2xl shrink-0 shadow-sm">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="font-extrabold text-indigo-950 text-sm sm:text-base">संपूर्ण विस्तृत अध्याय नोट्स</h4>
-                <p className="text-xs text-indigo-700/80">
-                  एनसीईआरटी (NCERT) मानक पाठ्यक्रम एवं टॉपर विश्लेषण पर आधारित
-                </p>
-              </div>
-            </div>
-            <span className="hidden sm:inline-flex bg-white text-indigo-900 font-bold text-xs px-3 py-1 rounded-full border border-indigo-200 shadow-xs">
-              Revision Ready
-            </span>
-          </div>
-
-          <div className="space-y-3.5">
-            {currentChapter.notes_hindi ? (
-              renderFormattedNotes(currentChapter.notes_hindi)
-            ) : (
-              <div className="p-6 bg-white rounded-2xl border border-slate-200 text-center text-slate-500 text-xs">
-                इस अध्याय के विस्तृत नोट्स उपलब्ध नहीं हैं।
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* 3. VVI टॉपर टिप्स (TIPS) */}
-      {activeTab === 'tips' && !isMathSubject && (
-        <div className="space-y-4 animate-fade-in">
-          <div className="p-4 sm:p-5 bg-gradient-to-r from-amber-500/25 via-yellow-100/60 to-amber-50 border-2 border-amber-400/80 rounded-3xl flex items-start gap-3.5 shadow-sm">
-            <div className="p-3 bg-gradient-to-br from-amber-500 to-yellow-600 text-stone-950 rounded-2xl shadow-sm shrink-0">
-              <Award className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="bg-amber-400 text-stone-950 font-black text-[11px] px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                  TOPPER SECRETS
-                </span>
-                <span className="text-[11px] text-amber-900 font-bold">100/100 Target</span>
-              </div>
-              <h4 className="text-stone-950 font-black text-sm sm:text-base">
-                बिहार बोर्ड VVI टॉपर परीक्षा टिप्स & मार्क्स बूस्टर
-              </h4>
-              <p className="text-xs text-stone-700 mt-1 leading-relaxed">
-                इन मुख्य बिंदुओं और उत्तर लिखने की विधियों को याद रखकर आप परीक्षा में पूरे अंक ला सकते हैं।
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {currentChapter.topper_tips ? (
-              cleanMathAndMarkdownText(currentChapter.topper_tips)
-                .split('\n')
-                .filter((l: string) => l.trim().length > 0)
-                .map((line: string, idx: number) => {
-                  const trimmed = line.trim();
-                  if (trimmed.startsWith('【')) {
-                    return (
-                      <div key={`tip-hdr-${idx}`} className="p-3 bg-amber-100/80 border border-amber-300 rounded-2xl text-amber-950 font-black text-xs sm:text-sm text-center">
-                        {trimmed.replace(/[【】]/g, '')}
-                      </div>
-                    );
-                  }
-
-                  const hasAnswer = trimmed.includes('उत्तर:') || trimmed.includes('उत्तर :');
-                  let qPart = trimmed;
-                  let aPart = '';
-                  if (hasAnswer) {
-                    const split = trimmed.split(/उत्तर\s*:\s*/);
-                    qPart = split[0];
-                    aPart = split[1] || '';
-                  }
-
-                  return (
-                    <div key={`tip-item-${idx}`} className="p-4 bg-white rounded-2xl border-2 border-amber-200/80 shadow-xs hover:border-amber-400 transition-all space-y-2.5">
-                      <div className="flex items-start gap-2.5">
-                        <span className="w-6 h-6 rounded-xl bg-amber-400 text-stone-950 text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
-                          #{idx + 1}
-                        </span>
-                        <div className="flex-1">
-                          <p className="text-stone-900 font-bold text-sm leading-snug">
-                            {qPart}
-                          </p>
-                        </div>
-                      </div>
-
-                      {hasAnswer && (
-                        <div className="ml-8 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs sm:text-sm font-semibold flex items-start gap-2">
-                          <span className="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded shrink-0">
-                            सटीक उत्तर
-                          </span>
-                          <span className="leading-relaxed">{aPart}</span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-            ) : (
-              <div className="p-6 bg-white rounded-2xl border border-slate-200 text-center text-slate-500 text-xs">
-                इस अध्याय के VVI टॉपर टिप्स जल्द ही उपलब्ध होंगे।
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* 4A. MATHEMATICS EXERCISE-BY-EXERCISE NOTEBOOK / WRITTEN PAGE SOLUTIONS */}
-      {activeTab === 'qna' && isMathSubject && (
-        <div className="space-y-4 animate-fade-in">
-          {/* Exercise Selector Cards (प्रश्नावली चुनें) */}
-          <div className="bg-white rounded-2xl border-2 border-red-200 p-3.5 shadow-xs">
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-red-700" />
-                <span className="text-xs sm:text-sm font-black text-stone-900">
-                  NCERT प्रश्नावली चुनें (दबाकर प्रश्नावली खोलें):
-                </span>
-              </div>
-              <span className="text-[11px] font-bold bg-red-100 text-red-800 px-2.5 py-0.5 rounded-md">
-                कुल {exercisesList.length} प्रश्नावली
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {exercisesList.map((ex, idx) => {
-                const isSelected = idx === selectedExerciseIndex;
                 return (
-                  <button
-                    key={ex.exerciseId}
-                    onClick={() => setSelectedExerciseIndex(idx)}
-                    className={`p-2.5 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
-                      isSelected
-                        ? 'bg-red-700 text-white border-red-800 shadow-sm'
-                        : 'bg-amber-50/50 text-stone-900 border-amber-200 hover:bg-amber-100/60 hover:border-amber-300'
+                  <div
+                    key={`${key}-t-${idx}`}
+                    className={`flex items-start gap-1.5 text-[12.5px] leading-[1.45] text-gray-900 ${
+                      isBullet ? 'pl-1' : ''
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="font-black text-xs sm:text-sm">
-                        {ex.exerciseTitle}
-                      </span>
-                      <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                          isSelected
-                            ? 'bg-white/20 text-amber-200'
-                            : 'bg-red-100 text-red-800'
-                        }`}
-                      >
-                        हल देखें
-                      </span>
+                    {isBullet && <span className="font-bold text-gray-700 shrink-0">•</span>}
+                    <div className="flex-1">
+                      {hasAnswer ? (
+                        (() => {
+                          const [qPart, aPart = ''] = clean.split(/उत्तर\s*:\s*/);
+                          return (
+                            <>
+                              <strong className="font-semibold text-gray-900">{qPart}</strong>{' '}
+                              <span className="font-bold text-gray-900">उत्तर:</span>{' '}
+                              <span>{renderInlineEmphasis(aPart)}</span>
+                            </>
+                          );
+                        })()
+                      ) : hasLabel ? (
+                        <>
+                          <strong className="font-bold text-gray-900">
+                            {clean.slice(0, colonIdx + 1)}{' '}
+                          </strong>
+                          <span>{renderInlineEmphasis(clean.slice(colonIdx + 1).trim())}</span>
+                        </>
+                      ) : (
+                        renderInlineEmphasis(clean)
+                      )}
                     </div>
-                    <p
-                      className={`text-[10px] mt-1 line-clamp-1 font-medium ${
-                        isSelected ? 'text-amber-100' : 'text-stone-600'
-                      }`}
-                    >
-                      {ex.exerciseSubtitle}
-                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ),
+      });
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.startsWith('【') && line.endsWith('】')) {
+        flush();
+        const title = line.replace(/[【】]/g, '').trim();
+        blocks.push({
+          id: `tip-hdr-${i}`,
+          weight: 85,
+          render: () => (
+            <h3 className="a4-avoid-break text-[13px] font-bold text-gray-900 uppercase tracking-wide border-b border-gray-800 pb-1 mt-1 mb-2">
+              {title}
+            </h3>
+          ),
+        });
+        continue;
+      }
+      if (line.startsWith('★') || /^[0-9१२३४५६७८९०]+\.\s.*:$/.test(line)) {
+        flush();
+        currentGroup = { heading: line.replace(/^★\s*/, ''), items: [] };
+        continue;
+      }
+      currentGroup.items.push(line);
+    }
+
+    flush();
+    return blocks;
+  }, []);
+
+  const buildNonMathQnaBlocks = useCallback((): PaginatedBlock[] => {
+    const qaList = currentChapter?.subjective_qa || currentChapter?.important_qna || [];
+    if (!Array.isArray(qaList) || qaList.length === 0) {
+      return [
+        {
+          id: 'qna-empty',
+          weight: 180,
+          render: () => (
+            <p className="text-xs text-gray-500 py-4 text-center">
+              इस अध्याय के प्रश्न-उत्तर अभी उपलब्ध नहीं हैं।
+            </p>
+          ),
+        },
+      ];
+    }
+
+    const blocks: PaginatedBlock[] = [
+      {
+        id: 'qna-section-title',
+        weight: 85,
+        render: () => (
+          <div className="a4-avoid-break flex items-center justify-between border-b border-gray-800 pb-1 mb-2">
+            <h3 className="text-[13px] font-bold text-gray-900 uppercase tracking-wide">
+              NCERT एवं महत्वपूर्ण प्रश्न-उत्तर
+            </h3>
+            <span className="text-[11px] font-semibold text-gray-600">
+              कुल {qaList.length} प्रश्न
+            </span>
+          </div>
+        ),
+      },
+    ];
+
+    qaList.forEach((qa: any, idx: number) => {
+      const cleanQ = cleanMathAndMarkdownText(qa.question);
+      const cleanA = cleanMathAndMarkdownText(qa.answer);
+      const isLong = qa.type?.includes('दीर्घ') || cleanQ.length > 75;
+      const copyId = `qa-${idx}`;
+      const marksLabel = isLong ? '5 अंक' : '2 अंक';
+
+      blocks.push({
+        id: `qna-item-${idx}`,
+        weight: Math.max(150, (cleanQ.length + cleanA.length) * 0.85 + 75),
+        render: () => (
+          <div className="a4-avoid-break border-b border-gray-300 pb-2 mb-2 last:border-b-0">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[12.5px] leading-[1.42] font-bold text-gray-900">
+                <span className="mr-1">प्र. {qa.qNumber || idx + 1}:</span>
+                {cleanQ}
+                <span className="ml-1.5 text-[10.5px] font-normal text-gray-600">
+                  [{cleanMathAndMarkdownText(qa.type || marksLabel)}]
+                </span>
+              </p>
+              <button
+                type="button"
+                data-interactive="true"
+                onClick={() => handleCopyText(`प्र. ${cleanQ}\nउ. ${cleanA}`, copyId)}
+                title="प्रश्न-उत्तर कॉपी करें"
+                className="print:hidden p-1 text-gray-500 hover:text-gray-900 shrink-0 cursor-pointer"
+              >
+                {copiedKey === copyId ? (
+                  <Check className="w-3.5 h-3.5 text-gray-900" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+            <div className="mt-1 pl-3 border-l-2 border-gray-300 text-[12.5px] leading-[1.48] text-gray-900 whitespace-pre-wrap">
+              <strong className="font-bold text-gray-900 mr-1">उत्तर:</strong>
+              {renderInlineEmphasis(cleanA)}
+            </div>
+          </div>
+        ),
+      });
+    });
+
+    return blocks;
+  }, [currentChapter, copiedKey, handleCopyText]);
+
+  const buildMathQnaBlocks = useCallback((): PaginatedBlock[] => {
+    if (!activeExercise) {
+      return [
+        {
+          id: 'math-empty',
+          weight: 180,
+          render: () => (
+            <p className="text-xs text-gray-500 py-4 text-center">
+              इस अध्याय की प्रश्नावली हल अभी उपलब्ध नहीं है।
+            </p>
+          ),
+        },
+      ];
+    }
+
+    const blocks: PaginatedBlock[] = [
+      {
+        id: `math-hdr-${activeExercise.exerciseId}`,
+        weight: 95,
+        render: () => (
+          <div className="a4-avoid-break border-b border-gray-800 pb-1.5 mb-2 flex items-end justify-between gap-2">
+            <div>
+              <h3 className="text-[13.5px] font-bold text-gray-900">
+                {activeExercise.exerciseTitle} — NCERT संपूर्ण हल
+              </h3>
+              <p className="text-[11px] text-gray-600">{activeExercise.exerciseSubtitle}</p>
+            </div>
+            <span className="text-[11px] font-semibold text-gray-700 shrink-0">
+              {activeExercise.questions.length} प्रश्न
+            </span>
+          </div>
+        ),
+      },
+    ];
+
+    activeExercise.questions.forEach((item, qIdx) => {
+      const copyId = `math-${activeExercise.exerciseId}-${qIdx}`;
+      const solLen = item.solution.join(' ').length;
+      blocks.push({
+        id: `math-q-${activeExercise.exerciseId}-${qIdx}`,
+        weight: Math.max(160, (item.question.length + solLen + item.answer.length) * 0.92 + 95),
+        render: () => (
+          <div className="a4-avoid-break border-b border-gray-300 pb-2 mb-2 last:border-b-0">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[12.5px] leading-[1.42] font-bold text-gray-900">
+                <span className="mr-1">{cleanMathAndMarkdownText(item.qNo)}:</span>
+                {cleanMathAndMarkdownText(item.question)}
+              </p>
+              <button
+                type="button"
+                data-interactive="true"
+                onClick={() =>
+                  handleCopyText(
+                    `${item.qNo}: ${item.question}\nहल:\n${item.solution.join('\n')}\nउत्तर: ${item.answer}`,
+                    copyId
+                  )
+                }
+                title="हल कॉपी करें"
+                className="print:hidden p-1 text-gray-500 hover:text-gray-900 shrink-0 cursor-pointer"
+              >
+                {copiedKey === copyId ? (
+                  <Check className="w-3.5 h-3.5 text-gray-900" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+            <div className="mt-1 pl-3 border-l-2 border-gray-300 space-y-0.5">
+              <div className="text-[11.5px] font-bold text-gray-700 underline underline-offset-2">
+                हल:
+              </div>
+              {item.solution.map((step, sIdx) => (
+                <p
+                  key={`step-${qIdx}-${sIdx}`}
+                  className="text-[12.5px] leading-[1.48] text-gray-900"
+                >
+                  {cleanMathAndMarkdownText(step)}
+                </p>
+              ))}
+              <p className="pt-1 text-[12.5px] font-bold text-gray-900">
+                <span className="border border-gray-700 px-1.5 py-0.5 inline-block">
+                  उत्तर: {cleanMathAndMarkdownText(item.answer)}
+                </span>
+              </p>
+            </div>
+          </div>
+        ),
+      });
+    });
+
+    return blocks;
+  }, [activeExercise, copiedKey, handleCopyText]);
+
+  const buildMcqBlocks = useCallback((): PaginatedBlock[] => {
+    const mcqs = currentChapter?.mcq || [];
+    if (mcqs.length === 0) {
+      return [
+        {
+          id: 'mcq-empty',
+          weight: 180,
+          render: () => (
+            <p className="text-xs text-gray-500 py-4 text-center">
+              इस अध्याय के MCQs अभी उपलब्ध नहीं हैं।
+            </p>
+          ),
+        },
+      ];
+    }
+
+    const blocks: PaginatedBlock[] = [
+      {
+        id: 'mcq-section-header',
+        weight: 100,
+        render: () => (
+          <div className="a4-avoid-break flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-1.5 mb-2">
+            <div>
+              <h3 className="text-[13px] font-bold text-gray-900 uppercase tracking-wide">
+                वस्तुनिष्ठ प्रश्न (MCQs) — कुल {mcqs.length} प्रश्न
+              </h3>
+              <p className="print:hidden text-[11px] text-gray-600">
+                उत्तर एवं व्याख्या देखने के लिए किसी विकल्प पर क्लिक करें।
+              </p>
+            </div>
+            <button
+              type="button"
+              data-interactive="true"
+              onClick={onStartPaidTest}
+              className="print:hidden inline-flex items-center gap-1 px-2.5 py-1 border border-gray-900 bg-white hover:bg-gray-900 hover:text-white text-gray-900 text-[11px] font-bold transition-colors cursor-pointer"
+            >
+              <Clock className="w-3 h-3" />
+              <span>टाइमर टेस्ट शुरू करें</span>
+            </button>
+          </div>
+        ),
+      },
+    ];
+
+    mcqs.forEach((m: any, idx: number) => {
+      const isAnswered = selectedAnswers[idx] !== undefined;
+      const selectedOption = selectedAnswers[idx];
+      const correctIdx =
+        typeof m.correct_answer === 'number' ? m.correct_answer : m.correctIndex;
+      const optionLen = (m.options || []).reduce((s: number, o: string) => s + String(o).length, 0);
+
+      blocks.push({
+        id: `mcq-item-${idx}`,
+        weight: Math.max(155, (String(m.question || '').length + optionLen) * 0.72 + 110),
+        render: () => (
+          <div className="a4-avoid-break border-b border-gray-200 pb-1.5 mb-1.5 last:border-b-0">
+            <p className="text-[12.5px] leading-[1.38] font-semibold text-gray-900 mb-1">
+              <span className="font-bold mr-1">Q{idx + 1}.</span>
+              {cleanMathAndMarkdownText(m.question)}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-3 gap-y-1 pl-2">
+              {m.options?.map((opt: string, oIdx: number) => {
+                const letter = String.fromCharCode(65 + oIdx);
+                const isCorrect = correctIdx === oIdx;
+                let cls =
+                  'border-gray-300 bg-white text-gray-900 hover:bg-gray-100 cursor-pointer';
+                if (isAnswered) {
+                  if (isCorrect) {
+                    cls = 'border-gray-900 bg-gray-100 text-gray-950 font-bold';
+                  } else if (selectedOption === oIdx) {
+                    cls = 'border-gray-500 bg-white text-gray-600 line-through';
+                  } else {
+                    cls = 'border-gray-200 bg-white text-gray-500';
+                  }
+                }
+
+                return (
+                  <button
+                    key={`mcq-${idx}-o-${oIdx}`}
+                    type="button"
+                    data-interactive="true"
+                    onClick={() => {
+                      if (!isAnswered) {
+                        setSelectedAnswers((prev) => ({ ...prev, [idx]: oIdx }));
+                      }
+                    }}
+                    className={`w-full text-left px-2 py-1 border text-[12px] leading-[1.35] flex items-start gap-1.5 transition-colors ${cls}`}
+                  >
+                    <span className="font-bold shrink-0">({letter})</span>
+                    <span className="flex-1">{cleanMathAndMarkdownText(opt)}</span>
+                    {isAnswered && isCorrect && (
+                      <span className="text-[11px] font-bold shrink-0">✓</span>
+                    )}
                   </button>
                 );
               })}
             </div>
-          </div>
 
-          {/* REALISTIC WRITTEN NOTEBOOK / REGISTER PAGE VIEW */}
-          {activeExercise ? (
-            <div className="rounded-2xl overflow-hidden border-2 border-stone-300 shadow-md bg-[#fffef8]">
-              {/* Top Notebook Page Header (Red Double Rule + Page/Date Box) */}
-              <div className="bg-[#fffdf5] border-b-4 border-double border-rose-500 px-4 py-3.5 sm:px-6 sm:py-4 flex items-start justify-between gap-3">
-                <div>
-                  <span className="text-[11px] font-extrabold text-rose-700 uppercase tracking-wide block">
-                    अध्याय {currentChapter.chapter_no} • {cleanMathAndMarkdownText(currentChapter.chapter_name_hindi)}
-                  </span>
-                  <h4 className="text-base sm:text-lg font-black text-stone-950 mt-0.5">
-                    {activeExercise.exerciseTitle} (NCERT संपूर्ण हल)
-                  </h4>
-                  <p className="text-xs font-semibold text-stone-700 mt-0.5">
-                    {activeExercise.exerciseSubtitle}
-                  </p>
-                </div>
-
-                {/* Classic Notebook Corner Page / Date Box */}
-                <div className="border-2 border-rose-400 rounded-lg px-2.5 py-1 text-right bg-white/90 shrink-0">
-                  <div className="text-[10px] font-bold text-rose-700 border-b border-rose-300 pb-0.5">
-                    पृष्ठ संख्या : {selectedExerciseIndex + 1}/{exercisesList.length}
-                  </div>
-                  <div className="text-[10px] font-extrabold text-stone-800 pt-0.5">
-                    कक्षा 10 गणित
-                  </div>
-                </div>
-              </div>
-
-              {/* Notebook Ruled Sheet Body */}
-              <div
-                className="divide-y-2 divide-rose-200/80"
-                style={{
-                  backgroundImage:
-                    'repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, rgba(148, 163, 184, 0.25) 31px, rgba(148, 163, 184, 0.25) 32px)',
-                }}
-              >
-                {activeExercise.questions.map((item, qIdx) => (
-                  <div
-                    key={`${activeExercise.exerciseId}-q-${qIdx}`}
-                    className="flex items-stretch"
-                  >
-                    {/* Left Notebook Margin (Vertical Red Double Line) */}
-                    <div className="w-16 sm:w-20 shrink-0 border-r-4 border-double border-rose-400/80 bg-rose-50/20 px-1.5 py-4 flex flex-col items-center justify-between select-none">
-                      <span className="text-xs sm:text-sm font-black text-rose-800 text-center leading-tight">
-                        {cleanMathAndMarkdownText(item.qNo)}
-                      </span>
-                      <button
-                        onClick={() =>
-                          handleCopyQA(
-                            `${item.qNo}: ${item.question}\nहल:\n${item.solution.join('\n')}\n${item.answer}`,
-                            qIdx
-                          )
-                        }
-                        title="हल कॉपी करें"
-                        className="p-1.5 rounded-lg text-stone-500 hover:text-rose-700 hover:bg-rose-100/60 transition-colors cursor-pointer"
-                      >
-                        {copiedIndex === qIdx ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    </div>
-
-                    {/* Right Main Written Area */}
-                    <div className="flex-1 p-3.5 sm:p-5 space-y-3">
-                      {/* Question Written in Crisp Black Ink */}
-                      <div className="pb-2 border-b border-dashed border-stone-300">
-                        <p className="text-stone-950 font-extrabold text-[15px] sm:text-base leading-7">
-                          {cleanMathAndMarkdownText(item.question)}
-                        </p>
-                      </div>
-
-                      {/* Step-by-Step Solution Written in Royal Blue Pen Ink */}
-                      <div className="space-y-1.5">
-                        <div className="inline-block font-black text-xs sm:text-sm text-blue-900 underline decoration-blue-600 decoration-2 underline-offset-4 mb-1">
-                          हल (Solution) :
-                        </div>
-                        <div className="space-y-1.5 pl-1">
-                          {item.solution.map((step, sIdx) => (
-                            <p
-                              key={`step-${sIdx}`}
-                              className="text-blue-950 font-semibold text-[14.5px] sm:text-[15.5px] leading-8 tracking-normal"
-                            >
-                              {cleanMathAndMarkdownText(step)}
-                            </p>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Boxed Final Answer (अतः उत्तर) */}
-                      <div className="pt-1">
-                        <div className="inline-block bg-emerald-50/95 border-2 border-emerald-700/70 rounded-xl px-3.5 py-2 text-emerald-950 font-black text-xs sm:text-sm leading-relaxed shadow-2xs">
-                          <span className="text-emerald-800 mr-1.5">उत्तर :</span>
-                          <span>{cleanMathAndMarkdownText(item.answer)}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Bottom Page Navigation Bar (Previous / Next Exercise) */}
-              <div className="bg-[#fffdf5] border-t-2 border-rose-300 p-3 sm:px-5 flex items-center justify-between gap-2">
-                <button
-                  disabled={selectedExerciseIndex === 0}
-                  onClick={() =>
-                    setSelectedExerciseIndex((prev) => Math.max(0, prev - 1))
-                  }
-                  className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1 transition-all ${
-                    selectedExerciseIndex === 0
-                      ? 'bg-stone-100 text-stone-400 cursor-not-allowed'
-                      : 'bg-white border border-stone-300 text-stone-800 hover:bg-stone-100 cursor-pointer shadow-2xs'
-                  }`}
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>पिछली प्रश्नावली</span>
-                </button>
-
-                <span className="text-xs font-extrabold text-stone-700">
-                  {activeExercise.exerciseTitle}
-                </span>
-
-                <button
-                  disabled={selectedExerciseIndex >= exercisesList.length - 1}
-                  onClick={() =>
-                    setSelectedExerciseIndex((prev) =>
-                      Math.min(exercisesList.length - 1, prev + 1)
-                    )
-                  }
-                  className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1 transition-all ${
-                    selectedExerciseIndex >= exercisesList.length - 1
-                      ? 'bg-stone-100 text-stone-400 cursor-not-allowed'
-                      : 'bg-red-700 text-white hover:bg-red-800 cursor-pointer shadow-xs'
-                  }`}
-                >
-                  <span>अगली प्रश्नावली</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      )}
-
-      {/* 4B. NCERT एवं महत्वपूर्ण प्रश्नोत्तर (QNA for non-Math subjects) */}
-      {activeTab === 'qna' && !isMathSubject && (
-        <div className="space-y-4 animate-fade-in">
-          <div className="p-4 bg-gradient-to-r from-rose-700 via-red-600 to-indigo-700 text-white rounded-3xl shadow-sm flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-white/20 rounded-2xl text-white shrink-0">
-                <HelpCircle className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-extrabold tracking-wider text-rose-200 block">
-                  NCERT अभ्यास & मॉडल उत्तर
-                </span>
-                <h4 className="font-black text-sm sm:text-base text-white">
-                  अध्याय के संपूर्ण परीक्षा उपयोगी प्रश्न-उत्तर
-                </h4>
-              </div>
-            </div>
-            <span className="bg-white/25 text-white font-black text-xs px-3 py-1 rounded-full shrink-0">
-              {currentChapter.subjective_qa?.length || 0} प्रश्न
-            </span>
-          </div>
-
-          <div className="space-y-4">
-            {currentChapter.subjective_qa && currentChapter.subjective_qa.length > 0 ? (
-              currentChapter.subjective_qa.map((qa: any, idx: number) => {
-                const cleanQ = cleanMathAndMarkdownText(qa.question);
-                const cleanA = cleanMathAndMarkdownText(qa.answer);
-                const isLong = qa.type?.includes('दीर्घ') || cleanQ.length > 70;
-                
-                return (
-                  <div 
-                    key={`qna-card-${idx}`} 
-                    className="overflow-hidden rounded-3xl border-2 border-indigo-100 bg-white shadow-xs hover:shadow-md transition-all"
-                  >
-                    <div className="bg-gradient-to-br from-indigo-900 via-slate-900 to-indigo-950 p-4 sm:p-5 text-white">
-                      <div className="flex items-center justify-between gap-2 mb-2.5">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="bg-amber-400 text-stone-950 font-black text-xs px-2.5 py-0.5 rounded-lg shadow-xs flex items-center gap-1">
-                            <span>प्रश्न {idx + 1}</span>
-                          </span>
-                          
-                          <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg border ${
-                            isLong 
-                              ? 'bg-rose-500/20 text-rose-300 border-rose-400/40' 
-                              : 'bg-blue-500/20 text-blue-300 border-blue-400/40'
-                          }`}>
-                            {cleanMathAndMarkdownText(qa.type || 'महत्वपूर्ण प्रश्न')} • {isLong ? '5 अंक' : '2 अंक'}
-                          </span>
-                        </div>
-
-                        <button
-                          onClick={() => handleCopyQA(`प्र. ${cleanQ}\n\nउ. ${cleanA}`, idx)}
-                          title="प्रश्न-उत्तर कॉपी करें"
-                          className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-all text-xs flex items-center gap-1 cursor-pointer"
-                        >
-                          {copiedIndex === idx ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
-                              <span className="text-[10px] text-emerald-300">कॉपी हो गया!</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3.5 h-3.5" />
-                              <span className="text-[10px] hidden sm:inline">कॉपी</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-
-                      <h5 className="font-extrabold text-white text-[15px] sm:text-base leading-snug tracking-wide">
-                        {cleanQ}
-                      </h5>
-                    </div>
-
-                    <div className="p-4 sm:p-5 bg-gradient-to-b from-emerald-50/40 via-white to-slate-50 border-t-2 border-emerald-500/30">
-                      <div className="flex items-center gap-2 mb-2.5">
-                        <span className="bg-emerald-600 text-white font-black text-xs px-2.5 py-0.5 rounded-md flex items-center gap-1 shadow-xs">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>उत्तर (आदर्श उत्तर)</span>
-                        </span>
-                        <span className="text-[11px] text-emerald-800 font-bold">
-                          बोर्ड परीक्षा मानक
-                        </span>
-                      </div>
-
-                      <div className="border-l-4 border-emerald-500 pl-3.5 sm:pl-4 py-1">
-                        <p className="text-slate-800 font-medium text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap">
-                          {highlightKeywords(cleanA)}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="p-8 bg-white rounded-3xl border border-slate-200 text-center text-slate-400 text-xs">
-                इस अध्याय के प्रश्न-उत्तर अभी उपलब्ध नहीं हैं।
+            {isAnswered && (
+              <div className="mt-1 ml-2 pl-2 border-l-2 border-gray-800 text-[11.5px] leading-[1.4] text-gray-800">
+                <strong className="font-bold text-gray-900">
+                  उत्तर ({String.fromCharCode(65 + (correctIdx ?? 0))}):
+                </strong>{' '}
+                {cleanMathAndMarkdownText(
+                  m.explanation || `सही विकल्प (${String.fromCharCode(65 + (correctIdx ?? 0))}) है।`
+                )}
               </div>
             )}
           </div>
-        </div>
-      )}
+        ),
+      });
+    });
 
-      {/* 5. वस्तुनिष्ठ प्रश्न (50 MCQS) */}
-      {activeTab === 'mcq' && (
-        <div className="space-y-4 animate-fade-in">
-          <div className="p-4 rounded-3xl bg-gradient-to-r from-blue-700 via-indigo-800 to-stone-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-amber-300 shrink-0">
-                <Clock className="w-5 h-5" />
+    return blocks;
+  }, [currentChapter, selectedAnswers, onStartPaidTest]);
+
+  // --- Assemble active blocks & paginate ---
+  const allBlocks = useMemo<PaginatedBlock[]>(() => {
+    if (scopeMode === 'full' && !isMathSubject) {
+      return [
+        ...buildIntroBlocks(currentChapter?.intro_hindi || ''),
+        ...buildNotesBlocks(currentChapter?.notes_hindi || ''),
+        ...buildTipsBlocks(currentChapter?.topper_tips || ''),
+        ...buildNonMathQnaBlocks(),
+        ...buildMcqBlocks(),
+      ];
+    }
+
+    if (scopeMode === 'full' && isMathSubject) {
+      return [...buildMathQnaBlocks(), ...buildMcqBlocks()];
+    }
+
+    if (activeTab === 'intro' && !isMathSubject) {
+      return buildIntroBlocks(currentChapter?.intro_hindi || '');
+    }
+    if (activeTab === 'notes' && !isMathSubject) {
+      return buildNotesBlocks(currentChapter?.notes_hindi || '');
+    }
+    if (activeTab === 'tips' && !isMathSubject) {
+      return buildTipsBlocks(currentChapter?.topper_tips || '');
+    }
+    if (activeTab === 'qna') {
+      return isMathSubject ? buildMathQnaBlocks() : buildNonMathQnaBlocks();
+    }
+    return buildMcqBlocks();
+  }, [
+    scopeMode,
+    activeTab,
+    isMathSubject,
+    currentChapter,
+    buildIntroBlocks,
+    buildNotesBlocks,
+    buildTipsBlocks,
+    buildNonMathQnaBlocks,
+    buildMathQnaBlocks,
+    buildMcqBlocks,
+  ]);
+
+  const pages = useMemo(() => paginateBlocks(allBlocks), [allBlocks]);
+  const totalPages = Math.max(1, pages.length);
+  const safePageIndex = Math.min(currentPage, totalPages - 1);
+
+  const goToPage = useCallback(
+    (nextIdx: number, dir?: 'next' | 'prev') => {
+      const clamped = Math.max(0, Math.min(totalPages - 1, nextIdx));
+      if (clamped === safePageIndex) return;
+      setFlipDirection(dir || (clamped > safePageIndex ? 'next' : 'prev'));
+      setFlipAnimKey((k) => k + 1);
+      setCurrentPage(clamped);
+    },
+    [safePageIndex, totalPages]
+  );
+
+  // Keyboard arrow navigation in Flipbook mode
+  useEffect(() => {
+    if (viewMode !== 'flipbook') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        goToPage(safePageIndex + 1, 'next');
+      } else if (e.key === 'ArrowLeft') {
+        goToPage(safePageIndex - 1, 'prev');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [viewMode, safePageIndex, goToPage]);
+
+  // Tap/Click zone handler — skips flipping when text is selected or an interactive control is clicked
+  const handleSheetClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (viewMode !== 'flipbook' || totalPages <= 1) return;
+    const selection = window.getSelection?.()?.toString().trim();
+    if (selection && selection.length > 0) return;
+
+    const target = e.target as HTMLElement | null;
+    if (
+      target?.closest(
+        'button, a, input, textarea, select, label, [role="button"], [data-interactive="true"]'
+      )
+    ) {
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const xRatio = (e.clientX - rect.left) / rect.width;
+    if (xRatio <= 0.16 && safePageIndex > 0) {
+      goToPage(safePageIndex - 1, 'prev');
+    } else if (xRatio >= 0.84 && safePageIndex < totalPages - 1) {
+      goToPage(safePageIndex + 1, 'next');
+    }
+  };
+
+  // Horizontal touch swipe handler for mobile flipbook navigation
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (viewMode !== 'flipbook' || totalPages <= 1) return;
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (viewMode !== 'flipbook' || totalPages <= 1 || !touchStartRef.current) return;
+    const selection = window.getSelection?.()?.toString().trim();
+    if (selection && selection.length > 0) {
+      touchStartRef.current = null;
+      return;
+    }
+
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartRef.current.x;
+    const dy = t.clientY - touchStartRef.current.y;
+    touchStartRef.current = null;
+
+    if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      if (dx < 0 && safePageIndex < totalPages - 1) {
+        goToPage(safePageIndex + 1, 'next');
+      } else if (dx > 0 && safePageIndex > 0) {
+        goToPage(safePageIndex - 1, 'prev');
+      }
+    }
+  };
+
+  const renderA4Sheet = (
+    pageBlocks: PaginatedBlock[],
+    pageIndex: number,
+    options?: { isInteractiveFlip?: boolean; extraClass?: string }
+  ) => {
+    const isInteractiveFlip = options?.isInteractiveFlip ?? false;
+    const animClass =
+      isInteractiveFlip && flipDirection === 'next'
+        ? 'flip-anim-next'
+        : isInteractiveFlip && flipDirection === 'prev'
+        ? 'flip-anim-prev'
+        : '';
+
+    return (
+      <article
+        key={isInteractiveFlip ? `active-flip-${flipAnimKey}-${pageIndex}` : `sheet-${pageIndex}`}
+        onClick={isInteractiveFlip ? handleSheetClick : undefined}
+        onTouchStart={isInteractiveFlip ? handleTouchStart : undefined}
+        onTouchEnd={isInteractiveFlip ? handleTouchEnd : undefined}
+        className={`a4-sheet w-full bg-white text-[#111827] border border-gray-300 shadow-xs px-4 py-3.5 sm:px-7 sm:py-5 flex flex-col justify-between min-h-[420px] sm:min-h-[540px] ${
+          isInteractiveFlip ? `flipbook-sheet ${animClass}` : 'a4-page-break'
+        } ${options?.extraClass || ''}`}
+      >
+        <div>
+          {/* Compact Ink-Saving Chapter Masthead */}
+          <header className="border-b-2 border-gray-900 pb-1.5 mb-2.5 flex items-baseline justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold text-gray-600 uppercase tracking-wider truncate">
+                {subjectName} • अध्याय {currentChapter?.chapter_no}
+                {scopeMode === 'full' ? ' • संपूर्ण अध्याय नोट्स' : ''}
               </div>
-              <div>
-                <span className="bg-amber-400 text-stone-950 font-black text-[10px] px-2 py-0.5 rounded uppercase tracking-wider">
-                  परीक्षा हॉल मोड
-                </span>
-                <h4 className="font-black text-sm sm:text-base text-white mt-0.5">
-                  50 MCQ महा-मॉक टेस्ट (OMR टाइमर मोड)
-                </h4>
-                <p className="text-xs text-blue-200">
-                  50 मिनट का समय • निगेटिव मार्किंग विश्लेषण • तुरंत रिपोर्ट कार्ड
-                </p>
-              </div>
+              <h1 className="text-[16px] sm:text-[18px] font-bold text-[#111827] leading-tight mt-0.5">
+                {cleanMathAndMarkdownText(currentChapter?.chapter_name_hindi || 'अध्याय नोट्स')}
+              </h1>
             </div>
+            <span className="text-[10.5px] font-semibold text-gray-600 shrink-0 whitespace-nowrap">
+              Page {pageIndex + 1} / {totalPages}
+            </span>
+          </header>
+
+          {/* Subtle Side Tap Zone Hints on Desktop Flipbook (Screen Only) */}
+          <div className="text-[12.5px] leading-[1.45] text-[#111827]">
+            {pageBlocks.map((block) => (
+              <React.Fragment key={block.id}>{block.render()}</React.Fragment>
+            ))}
+          </div>
+        </div>
+
+        {/* Subtle A4 Sheet Footer */}
+        <footer className="mt-4 pt-1.5 border-t border-gray-300 flex items-center justify-between gap-2 text-[10.5px] text-gray-600">
+          <span className="truncate">{FOOTER_TEXT}</span>
+          <span className="font-semibold text-gray-800 whitespace-nowrap shrink-0">
+            Page {pageIndex + 1} / {totalPages}
+          </span>
+        </footer>
+      </article>
+    );
+  };
+
+  return (
+    <div className="w-full max-w-[210mm] mx-auto space-y-2.5">
+      {/* Compact Ink-Saving Reader Toolbar (hidden when printing) */}
+      <div className="print:hidden bg-white border border-gray-300 px-2.5 py-2 flex flex-wrap items-center justify-between gap-2">
+        {/* Left: View Mode Toggle + Scope Toggle */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="inline-flex border border-gray-300 divide-x divide-gray-300">
             <button
-              onClick={onStartPaidTest}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-stone-950 text-xs font-black self-start sm:self-auto shadow-sm cursor-pointer transition-all flex items-center gap-1.5"
+              type="button"
+              onClick={() => handleSetViewMode('flipbook')}
+              className={`px-2.5 py-1 text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
+                viewMode === 'flipbook'
+                  ? 'bg-gray-900 text-white'
+                  : 'bg-white text-gray-800 hover:bg-gray-100'
+              }`}
+              title="Book Page-Flip View"
             >
-              <span>टाइमर टेस्ट शुरू करें</span>
-              <ChevronRight className="w-4 h-4" />
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Flipbook</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSetViewMode('continuous')}
+              className={`px-2.5 py-1 text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
+                viewMode === 'continuous'
+                  ? 'bg-gray-900 text-white'
+                  : 'bg-white text-gray-800 hover:bg-gray-100'
+              }`}
+              title="Continuous A4 Pages View"
+            >
+              <ScrollText className="w-3.5 h-3.5" />
+              <span>Continuous A4</span>
             </button>
           </div>
 
-          <div className="flex items-center justify-between bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-700 font-bold">
-                कुल वस्तुनिष्ठ प्रश्न:
-              </span>
-              <span className="bg-rose-100 text-rose-800 font-extrabold text-xs px-2.5 py-0.5 rounded-full">
-                {currentChapter.mcq?.length || 0} MCQs
-              </span>
-            </div>
-            <span className="text-[11px] text-slate-500 font-medium">
-              उत्तर देखने के लिए विकल्प पर क्लिक करें
-            </span>
-          </div>
+          <button
+            type="button"
+            onClick={() => setScopeMode((prev) => (prev === 'tab' ? 'full' : 'tab'))}
+            className={`px-2.5 py-1 text-[11px] font-semibold border flex items-center gap-1 cursor-pointer transition-colors ${
+              scopeMode === 'full'
+                ? 'bg-gray-900 text-white border-gray-900'
+                : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-100'
+            }`}
+            title="Show current section or entire chapter as A4 pages"
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>{scopeMode === 'full' ? 'पूरा अध्याय ✓' : 'पूरा अध्याय'}</span>
+          </button>
+        </div>
 
-          <div className="space-y-3.5">
-            {currentChapter.mcq && currentChapter.mcq.length > 0 ? (
-              currentChapter.mcq.map((m: any, idx: number) => {
-                const isAnswered = selectedAnswers[idx] !== undefined;
-                const selectedOption = selectedAnswers[idx];
-
-                return (
-                  <div 
-                    key={`mcq-item-${idx}`} 
-                    className="bg-white p-4 sm:p-5 rounded-3xl border-2 border-slate-200/90 shadow-xs hover:border-slate-300 transition-all space-y-3"
-                  >
-                    <div className="flex items-start gap-2.5">
-                      <span className="bg-indigo-600 text-white font-black text-xs px-2.5 py-1 rounded-xl shrink-0 mt-0.5">
-                        Q{idx + 1}
-                      </span>
-                      <p className="font-extrabold text-slate-900 text-[14.5px] sm:text-base leading-snug">
-                        {cleanMathAndMarkdownText(m.question)}
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                      {m.options?.map((opt: string, oIdx: number) => {
-                        let optStyle = 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer';
-                        const optionLetter = String.fromCharCode(65 + oIdx);
-                        const isCorrectOption = (typeof m.correct_answer === 'number' ? m.correct_answer : m.correctIndex) === oIdx;
-
-                        if (isAnswered) {
-                          if (isCorrectOption) {
-                            optStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold shadow-xs';
-                          } else if (selectedOption === oIdx) {
-                            optStyle = 'border-rose-400 bg-rose-50 text-rose-950 font-semibold';
-                          } else {
-                            optStyle = 'border-slate-200 bg-slate-100/50 text-slate-400 opacity-60 cursor-not-allowed';
-                          }
-                        }
-
-                        return (
-                          <div 
-                            key={`opt-${idx}-${oIdx}`} 
-                            onClick={() => {
-                              if (!isAnswered) {
-                                setSelectedAnswers(prev => ({ ...prev, [idx]: oIdx }));
-                              }
-                            }}
-                            className={`p-3 rounded-2xl border-2 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2.5 ${optStyle}`}
-                          >
-                            <span className={`w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${
-                              isAnswered && isCorrectOption 
-                                ? 'bg-emerald-600 text-white'
-                                : isAnswered && selectedOption === oIdx
-                                  ? 'bg-rose-600 text-white'
-                                  : 'bg-white border border-slate-300 text-slate-700'
-                            }`}>
-                              {optionLetter}
-                            </span>
-                            <span className="flex-1 leading-snug">{cleanMathAndMarkdownText(opt)}</span>
-                            {isAnswered && isCorrectOption && (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {isAnswered && (
-                      <div className="mt-3 p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 text-xs sm:text-sm text-stone-900 animate-fade-in flex items-start gap-2.5">
-                        <div className="p-1.5 rounded-lg bg-amber-400 text-stone-950 shrink-0 mt-0.5">
-                          <Lightbulb className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <span className="font-extrabold text-amber-900 block mb-0.5">
-                            सही उत्तर व्याख्या (Explanation):
-                          </span>
-                          <p className="leading-relaxed font-medium text-stone-800">
-                            {cleanMathAndMarkdownText(m.explanation || `सही उत्तर विकल्प [${String.fromCharCode(65 + (typeof m.correct_answer === 'number' ? m.correct_answer : m.correctIndex))}] है।`)}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })
+        {/* Right: Audio Read-Aloud + Print / Save A4 PDF */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleReadAloud}
+            className={`px-2.5 py-1 text-[11px] font-semibold border flex items-center gap-1 cursor-pointer transition-colors ${
+              isPlayingAudio
+                ? 'bg-gray-900 text-white border-gray-900'
+                : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-100'
+            }`}
+            title={isPlayingAudio ? 'Stop Audio' : 'Read Notes Aloud'}
+          >
+            {isPlayingAudio ? (
+              <>
+                <VolumeX className="w-3.5 h-3.5" />
+                <span>Stop</span>
+              </>
             ) : (
-              <div className="p-8 bg-white rounded-3xl border border-slate-200 text-center text-slate-400 text-xs">
-                इस अध्याय के MCQs अभी उपलब्ध नहीं हैं।
-              </div>
+              <>
+                <Volume2 className="w-3.5 h-3.5" />
+                <span>सुनें</span>
+              </>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="px-2.5 py-1 text-[11px] font-bold border border-gray-900 bg-white text-gray-900 hover:bg-gray-900 hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
+            title="Print or Save as A4 PDF"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Print / Save A4 PDF</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Math Exercise Selector (clean white ink-saving, hidden on print) */}
+      {isMathSubject && activeTab === 'qna' && exercisesList.length > 0 && (
+        <div className="print:hidden bg-white border border-gray-300 p-2">
+          <div className="flex items-center justify-between mb-1.5 text-[11px] font-semibold text-gray-700">
+            <span>NCERT प्रश्नावली चुनें:</span>
+            <span>कुल {exercisesList.length} प्रश्नावली</span>
           </div>
+          <div className="flex flex-wrap gap-1.5">
+            {exercisesList.map((ex, idx) => {
+              const isSelected = idx === selectedExerciseIndex;
+              return (
+                <button
+                  key={ex.exerciseId}
+                  type="button"
+                  onClick={() => setSelectedExerciseIndex(idx)}
+                  className={`px-2.5 py-1 text-[11px] font-semibold border cursor-pointer transition-colors ${
+                    isSelected
+                      ? 'bg-gray-900 text-white border-gray-900'
+                      : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-100'
+                  }`}
+                >
+                  {ex.exerciseTitle}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* === FLIPBOOK MODE === */}
+      {viewMode === 'flipbook' && (
+        <>
+          {/* Interactive single active A4 sheet (hidden on print so all pages print cleanly below) */}
+          <div className="print:hidden flipbook-stage">
+            {pages[safePageIndex]
+              ? renderA4Sheet(pages[safePageIndex], safePageIndex, { isInteractiveFlip: true })
+              : null}
+          </div>
+
+          {/* Flipbook Pagination Controls (hidden on print) */}
+          <div className="print:hidden bg-white border border-gray-300 px-3 py-2 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              disabled={safePageIndex === 0}
+              onClick={() => goToPage(safePageIndex - 1, 'prev')}
+              className={`px-3 py-1.5 border text-xs font-semibold flex items-center gap-1 transition-colors ${
+                safePageIndex === 0
+                  ? 'border-gray-200 text-gray-400 bg-gray-50 cursor-not-allowed'
+                  : 'border-gray-900 text-gray-900 bg-white hover:bg-gray-900 hover:text-white cursor-pointer'
+              }`}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Previous</span>
+            </button>
+
+            <div className="text-center">
+              <div className="text-xs font-bold text-gray-900">
+                Page {safePageIndex + 1} / {totalPages}
+              </div>
+              {totalPages > 1 && (
+                <div className="text-[10px] text-gray-500">
+                  किनारों पर टैप करें या स्वाइप करें
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={safePageIndex >= totalPages - 1}
+              onClick={() => goToPage(safePageIndex + 1, 'next')}
+              className={`px-3 py-1.5 border text-xs font-semibold flex items-center gap-1 transition-colors ${
+                safePageIndex >= totalPages - 1
+                  ? 'border-gray-200 text-gray-400 bg-gray-50 cursor-not-allowed'
+                  : 'border-gray-900 text-gray-900 bg-white hover:bg-gray-900 hover:text-white cursor-pointer'
+              }`}
+            >
+              <span>Next</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Print-only full A4 sheet sequence so Print/Save PDF always exports ALL pages */}
+          <div className="hidden print:block">
+            {pages.map((pageBlocks, pIdx) => renderA4Sheet(pageBlocks, pIdx))}
+          </div>
+        </>
+      )}
+
+      {/* === CONTINUOUS A4 MODE === */}
+      {viewMode === 'continuous' && (
+        <div className="space-y-4 print:space-y-0">
+          {pages.map((pageBlocks, pIdx) => renderA4Sheet(pageBlocks, pIdx))}
         </div>
       )}
     </div>

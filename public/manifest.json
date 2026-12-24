@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "BSEB GURU - Class 10 Topper App",
-  "short_name": "BSEB GURU",
-  "description": "बिहार विद्यालय परीक्षा समिति (BSEB 10th) टॉपर तैयारी, हस्तलिखित नोट्स, लाइव क्लास व 50 MCQ टेस्ट वेब ऐप",
+  "name": "Vidya Agent Coaching Centre",
+  "short_name": "Vidya Agent",
+  "description": "Vidya Agent Coaching Centre - बिहार बोर्ड कक्षा 9वीं और 10वीं तैयारी, नोट्स, लाइव क्लास व 50 MCQ टेस्ट वेब ऐप",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -12,25 +12,13 @@
   "categories": ["education"],
   "icons": [
     {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-512.png",
+      "src": "./vidya-logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-maskable-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "./icon-maskable-512.png",
+      "src": "./vidya-logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

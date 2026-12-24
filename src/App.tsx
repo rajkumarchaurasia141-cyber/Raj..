@@ -31,6 +31,8 @@ import { PyqView } from './components/PyqView';
 import { CrashCourseView } from './components/CrashCourseView';
 import { AdminDailyTestPage } from './components/AdminDailyTestPage';
 import { StudentDailyTestPage } from './components/StudentDailyTestPage';
+import { ClassSelector, SelectedClass } from './components/ClassSelector';
+import { Class9EmptyView } from './components/Class9EmptyView';
 import { recordAppDownload, syncUserIdentityWithDownload } from './services/downloadTracker';
 
 // Password check logic function as requested
@@ -138,6 +140,32 @@ function MainApp() {
 
   const [activeTab, setActiveTab] = useState(getInitialTab());
   const [selectedSubject, setSelectedSubject] = useState<string | null>(getInitialSubject());
+  const [selectedClass, setSelectedClass] = useState<SelectedClass>(() => {
+    try {
+      const saved = localStorage.getItem('vidya_selected_class');
+      return saved === '9' ? '9' : '10';
+    } catch {
+      return '10';
+    }
+  });
+
+  const handleClassChange = React.useCallback((nextClass: SelectedClass) => {
+    setSelectedClass(nextClass);
+    try {
+      localStorage.setItem('vidya_selected_class', nextClass);
+    } catch {}
+    if (nextClass === '9' && selectedSubject) {
+      setSelectedSubject(null);
+      setActiveTab('home');
+    }
+  }, [selectedSubject]);
+
+  const STUDY_AREA_TABS = React.useMemo(
+    () => new Set(['home', 'my_courses', 'downloads', 'daily_quiz', 'daily_test', 'crash_course', 'pyqs', 'explorer']),
+    []
+  );
+  const isInStudyArea = STUDY_AREA_TABS.has(activeTab);
+  const showClass9Empty = isInStudyArea && selectedClass === '9';
 
   // Modals
   const [showVipModal, setShowVipModal] = useState(false);
@@ -399,9 +427,9 @@ function MainApp() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#FFF4D6] flex flex-col selection:bg-[#D8B45A]/30 overflow-x-hidden text-[#222222]">
+    <div className="min-h-screen w-full bg-[#FFF4D6] print:bg-white flex flex-col selection:bg-[#D8B45A]/30 overflow-x-hidden text-[#222222]">
       {/* Edge-to-Edge Full-Width Responsive App Container */}
-      <div className="w-full bg-[#FFF4D6] min-h-screen flex flex-col relative overflow-x-hidden">
+      <div className="w-full bg-[#FFF4D6] print:bg-white min-h-screen flex flex-col relative overflow-x-hidden">
         {/* Top Header Bar with Hamburger Menu & Notifications */}
         <MobileTopBar
           onOpenDrawer={() => setShowDrawer(true)}
@@ -423,8 +451,22 @@ function MainApp() {
         />
 
         {/* Main Content Area */}
-        <main ref={mainScrollRef} className="flex-1 w-full pb-40">
-          {activeTab === 'home' && (
+        <main ref={mainScrollRef} className="flex-1 w-full pb-40 print:pb-0">
+          {isInStudyArea && (
+            <ClassSelector
+              selectedClass={selectedClass}
+              onChange={handleClassChange}
+            />
+          )}
+
+          {showClass9Empty && (
+            <Class9EmptyView
+              onSwitchToClass10={() => handleClassChange('10')}
+              showContactBanner={activeTab === 'home'}
+            />
+          )}
+
+          {!showClass9Empty && activeTab === 'home' && (
             <HomeScreen 
               onSelect={(id: string) => { 
                 setSelectedSubject(id); 
@@ -435,7 +477,7 @@ function MainApp() {
             />
           )}
 
-          {activeTab === 'my_courses' && (
+          {!showClass9Empty && activeTab === 'my_courses' && (
             <MyCoursesView 
               onSelectSubject={(id: string) => { 
                 setSelectedSubject(id); 
@@ -459,21 +501,21 @@ function MainApp() {
             <CartoonStudioView onBack={() => setActiveTab('home')} />
           )}
 
-          {activeTab === 'crash_course' && (
+          {!showClass9Empty && activeTab === 'crash_course' && (
             <CrashCourseView 
               onBack={() => setActiveTab('home')} 
               onOpenVip={() => setShowVipModal(true)} 
             />
           )}
 
-          {activeTab === 'pyqs' && (
+          {!showClass9Empty && activeTab === 'pyqs' && (
             <PyqView 
               onBack={() => setActiveTab('home')} 
               onOpenVip={() => setShowVipModal(true)} 
             />
           )}
 
-          {activeTab === 'daily_quiz' && (
+          {!showClass9Empty && activeTab === 'daily_quiz' && (
             <DailyQuizView 
               onOpenVip={() => setShowVipModal(true)}
               onSelectSubject={(id: string) => {
@@ -483,7 +525,7 @@ function MainApp() {
             />
           )}
 
-          {activeTab === 'daily_test' && (
+          {!showClass9Empty && activeTab === 'daily_test' && (
             <StudentDailyTestPage 
               onBack={() => handleTabChange('home')}
               onNavigateToAdmin={() => handleTabChange('admin_daily_test')}
@@ -503,7 +545,7 @@ function MainApp() {
             />
           )}
 
-          {activeTab === 'downloads' && (
+          {!showClass9Empty && activeTab === 'downloads' && (
             <DownloadsNotesView 
               onOpenSubject={(id: string) => { 
                 setSelectedSubject(id); 
@@ -527,7 +569,7 @@ function MainApp() {
             />
           )}
 
-          {activeTab === 'explorer' && selectedSubject && (
+          {!showClass9Empty && activeTab === 'explorer' && selectedSubject && (
             <SubjectsExplorer 
               subjectId={selectedSubject} 
               onBack={() => { 

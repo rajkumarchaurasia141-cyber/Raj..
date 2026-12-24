@@ -7,16 +7,16 @@ interface FooterProps {
 
 export function Footer({ onNavigate }: FooterProps) {
   return (
-    <footer className="w-full bg-[#FFFFFF] border-t border-[#EADBB8] text-[#777777] py-6 px-4 pb-28 sm:pb-8 text-xs select-none shadow-xs">
+    <footer className="print:hidden w-full bg-[#FFFFFF] border-t border-[#EADBB8] text-[#777777] py-6 px-4 pb-28 sm:pb-8 text-xs select-none shadow-xs">
       <div className="max-w-2xl mx-auto space-y-4 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-4">
         
         {/* Brand & copyright */}
         <div className="space-y-1">
           <div className="flex items-center justify-center sm:justify-start gap-2 text-[#222222] font-black text-sm tracking-tight">
-            <span>BSEB</span> <span className="text-[#D8B45A]">GURU</span>
+            <span>Vidya Agent Coaching Centre</span>
           </div>
           <p className="text-[11px] text-[#777777]">
-            बिहार बोर्ड कक्षा 9वीं और 10वीं (BSEB) संपूर्ण तैयारी • © 2026 BSEB GURU
+            बिहार बोर्ड कक्षा 9वीं और 10वीं (BSEB) संपूर्ण तैयारी • © 2026 Vidya Agent Coaching Centre
           </p>
         </div>
 

@@ -357,7 +357,7 @@ export function AdminSettingsManager() {
               <div className="space-y-1.5 flex-1">
                 <div className="text-xs font-bold text-stone-900 flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" /> 
-                  {appLogoUrl ? 'कस्टम डीपी फोटो सेव है' : 'आधिकारिक "पढ़ेगा BR" लोगो'}
+                  {appLogoUrl ? 'कस्टम डीपी फोटो सेव है' : 'आधिकारिक "Vidya Agent" लोगो'}
                 </div>
                 <p className="text-[11px] text-stone-500">
                   यह फोटो पूरे ऐप के हेडर, साइड मेनू, लॉगिन स्क्रीन और डाउनलोड पेज पर दिखाई देगी।

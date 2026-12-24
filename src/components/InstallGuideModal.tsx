@@ -113,7 +113,7 @@ export function InstallGuideModal({
                 "Install" या "Add" पर क्लिक करें
               </p>
               <p className="text-[11px] text-stone-400">
-                आपके फोन के मेनू में BSEB GURU का ऐप आइकन आ जाएगा और यह फुल-स्क्रीन ऐप जैसा खुलेगा!
+                आपके फोन के मेनू में Vidya Agent Coaching Centre का ऐप आइकन आ जाएगा और यह फुल-स्क्रीन ऐप जैसा खुलेगा!
               </p>
             </div>
           </div>

@@ -1,13 +1,11 @@
-const CACHE_NAME = 'bseb-guru-v7';
+const CACHE_NAME = 'vidya-agent-v8';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './app_data.json',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-192.png',
-  './icon-maskable-512.png'
+  './vidya-logo.png',
+  './raj-sir.jpg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -58,15 +56,15 @@ self.addEventListener('fetch', (event) => {
 });
 
 // ============================================================================
-// BSEB GURU SMART WEB PUSH NOTIFICATION HANDLER
+// VIDYA AGENT COACHING CENTRE SMART WEB PUSH NOTIFICATION HANDLER
 // ============================================================================
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'BSEB GURU',
-    body: '📚 BSEB GURU में नया अपडेट उपलब्ध है! अभी ऐप खोलें।',
-    icon: './icon-192.png',
-    badge: './icon-192.png',
-    tag: 'bseb-guru-notification',
+    title: 'Vidya Agent Coaching Centre',
+    body: '📚 Vidya Agent Coaching Centre में नया अपडेट उपलब्ध है! अभी ऐप खोलें।',
+    icon: './vidya-logo.png',
+    badge: './vidya-logo.png',
+    tag: 'vidya-agent-notification',
     url: './',
     data: {}
   };
@@ -77,11 +75,11 @@ self.addEventListener('push', (event) => {
       payload = {
         ...payload,
         ...parsed,
-        title: parsed.title || 'BSEB GURU',
+        title: parsed.title || 'Vidya Agent Coaching Centre',
         body: parsed.body || parsed.description || payload.body,
-        icon: parsed.icon || './icon-192.png',
-        badge: parsed.badge || './icon-192.png',
-        tag: parsed.tag || parsed.idempotencyKey || 'bseb-guru-' + Date.now(),
+        icon: parsed.icon || './vidya-logo.png',
+        badge: parsed.badge || './vidya-logo.png',
+        tag: parsed.tag || parsed.idempotencyKey || 'vidya-agent-' + Date.now(),
         url: parsed.url || parsed.targetUrl || './'
       };
     } catch (e) {
@@ -134,7 +132,7 @@ self.addEventListener('notificationclick', (event) => {
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      // Check if BSEB GURU is already open in a tab/PWA window
+      // Check if Vidya Agent Coaching Centre is already open in a tab/PWA window
       for (const client of windowClients) {
         if (client.url.startsWith(self.location.origin) && 'focus' in client) {
           client.postMessage({

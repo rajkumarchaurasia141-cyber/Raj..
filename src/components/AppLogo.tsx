@@ -12,14 +12,16 @@ interface AppLogoProps {
 export function AppLogo({
   className = 'w-9 h-9',
   size,
-  alt = 'पढ़ेगा BR',
+  alt = 'Vidya Agent Coaching Centre',
   variant = 'circle',
   onClick
 }: AppLogoProps) {
   const { appConfig } = useData();
 
-  // If admin has set a custom uploaded logo URL, use it; otherwise use the official SVG badge
-  const logoSrc = appConfig?.appLogoUrl || './app_logo.svg';
+  // Ignore legacy app_logo.svg paths so the official Vidya Agent logo always displays
+  const rawUrl = appConfig?.appLogoUrl || '';
+  const isLegacyLogo = rawUrl.includes('app_logo.svg');
+  const logoSrc = rawUrl && !isLegacyLogo ? rawUrl : './vidya-logo.png';
 
   const shapeClasses = variant === 'circle' 
     ? 'rounded-full' 
@@ -43,9 +45,9 @@ export function AppLogo({
         onError={(e) => {
           // If custom URL fails, smoothly fallback to default SVG
           const target = e.currentTarget;
-          const fallbackUrl = new URL('./app_logo.svg', window.location.href).href;
+          const fallbackUrl = new URL('./vidya-logo.png', window.location.href).href;
           if (target.src !== fallbackUrl) {
-            target.src = './app_logo.svg';
+            target.src = './vidya-logo.png';
           }
         }}
       />

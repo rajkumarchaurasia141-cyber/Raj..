@@ -268,7 +268,7 @@ export function HomeScreen({ onSelect, onOpenSubject, onNavigateTab, onOpenNotif
                 नए नोट्स, डेली टेस्ट और लाइव क्लास का तुरंत अलर्ट पाएं
               </p>
               <p className="text-[10px] font-bold text-stone-500 truncate">
-                BSEB GURU स्मार्ट स्टडी रिमाइंडर • 100% मुफ़्त
+                Vidya Agent Coaching Centre स्मार्ट स्टडी रिमाइंडर • 100% मुफ़्त
               </p>
             </div>
           </div>
@@ -406,7 +406,7 @@ export function HomeScreen({ onSelect, onOpenSubject, onNavigateTab, onOpenNotif
         <div className="grid grid-cols-3 gap-2.5">
           {/* WhatsApp Card */}
           <a
-            href={`https://wa.me/91${appConfig.whatsappNumber || '9241511070'}?text=${encodeURIComponent('नमस्ते सर, मुझे BSEB GURU 10वीं कोर्स की जानकारी चाहिए।')}`}
+            href={`https://wa.me/91${appConfig.whatsappNumber || '9241511070'}?text=${encodeURIComponent('नमस्ते सर, मुझे Vidya Agent Coaching Centre कोर्स की जानकारी चाहिए।')}`}
             target="_blank"
             rel="noopener noreferrer"
             className="bg-[#FFFFFF] hover:bg-[#FFFDF7] rounded-2xl p-3 border border-[#EADBB8] shadow-xs hover:shadow-md transition-all flex flex-col items-center text-center justify-between group cursor-pointer"

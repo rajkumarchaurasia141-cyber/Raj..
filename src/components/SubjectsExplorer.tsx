@@ -106,174 +106,174 @@ export function SubjectsExplorer({ subjectId, onBack }: any) {
 
   const effectiveTab = isMathSubject && activeTab !== 'mcq' ? 'qna' : activeTab;
 
+  const resolvedSectionTitle =
+    currentChapter?.section_name ||
+    (subjectId === 'hindi'
+      ? selectedCh <= 12
+        ? 'हिंदी गोधूलि (गद्य खंड)'
+        : selectedCh <= 24
+        ? 'हिंदी गोधूलि (काव्य खंड)'
+        : 'हिंदी वर्णिका'
+      : subject.subject_name_hindi || subject.subject_name);
+
   return (
-    <div className="max-w-lg mx-auto pb-8 p-2.5 sm:p-3 selection:bg-red-500/30">
-      <button 
-        onClick={handleBack} 
-        className="text-stone-700 bg-white border border-slate-200 hover:bg-slate-50 mb-4 px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-bold shadow-xs transition-colors cursor-pointer"
-      >
-        <ArrowLeft className="w-4 h-4 text-red-700" /> 
-        <span>विषय सूची पर वापस</span>
-      </button>
-      
-      <div className="bg-gradient-to-r from-red-700 to-amber-700 text-white rounded-3xl p-4 sm:p-5 mb-4 shadow-sm flex items-center justify-between gap-3">
-        <div>
-          <span className="text-[10px] font-black text-amber-300 tracking-wider uppercase bg-white/20 px-2.5 py-0.5 rounded-full">
-            बिहार बोर्ड वर्ग 10
-          </span>
-          <h2 className="text-xl sm:text-2xl font-black mt-1 text-white">
-            {currentChapter?.section_name || (subjectId === 'hindi' ? (
-              selectedCh <= 12 ? 'हिंदी गोधूलि (गद्य खंड)' :
-              selectedCh <= 24 ? 'हिंदी गोधूलि (काव्य खंड)' :
-              'हिंदी वर्णिका'
-            ) : (subject.subject_name_hindi || subject.subject_name))}
-          </h2>
-        </div>
-        <div className="text-xs text-amber-100 bg-black/30 border border-white/20 px-3 py-1.5 rounded-xl shrink-0 font-medium">
-          कुल अध्याय: <strong className="text-white">{chapters.length}</strong>
+    <div className="w-full max-w-[210mm] mx-auto pb-8 print:pb-0 px-2 sm:px-3 print:px-0 pt-2 print:pt-0 selection:bg-gray-200">
+      {/* Back Button + Subject Meta Strip (hidden on print) */}
+      <div className="print:hidden flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <button
+          onClick={handleBack}
+          className="text-gray-800 bg-white border border-gray-300 hover:bg-gray-100 px-2.5 py-1 rounded flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 text-gray-700" />
+          <span>विषय सूची पर वापस</span>
+        </button>
+
+        <div className="text-[11px] text-gray-600 bg-white border border-gray-300 px-2.5 py-1 rounded">
+          बिहार बोर्ड वर्ग 10 • कुल अध्याय: <strong className="text-gray-900">{chapters.length}</strong>
         </div>
       </div>
 
-      {/* Chapters Horizontal Scroll */}
-      <div className="flex gap-2 overflow-x-auto mb-4 pb-1 scrollbar-none">
+      {/* Clean White Ink-Saving Subject Header (hidden on print) */}
+      <div className="print:hidden bg-white border border-gray-300 px-3.5 py-2.5 mb-2.5 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
+            Vidya Agent Coaching Centre • Class 10th BSEB
+          </div>
+          <h2 className="text-base sm:text-lg font-bold text-gray-900 leading-tight truncate">
+            {resolvedSectionTitle}
+          </h2>
+        </div>
+        {currentChapter && (
+          <div className="text-[11px] font-semibold text-gray-700 border border-gray-300 px-2 py-0.5 shrink-0">
+            अध्याय {currentChapter.chapter_no}
+          </div>
+        )}
+      </div>
+
+      {/* Chapters Horizontal Scroll (hidden on print) */}
+      <div className="print:hidden flex gap-1.5 overflow-x-auto mb-2.5 pb-1 scrollbar-none">
         {chapters.map((ch: any, index: number) => (
           <button
             key={ch.id || `chapter-${ch.chapter_no}-${index}`}
             onClick={() => handleSelectChapter(ch.chapter_no)}
-            className={`px-3.5 py-2 rounded-xl whitespace-nowrap font-extrabold text-xs transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs ${
-              Number(selectedCh) === Number(ch.chapter_no) 
-                ? 'bg-red-700 text-white shadow-md' 
-                : 'bg-white text-stone-700 border border-slate-200 hover:bg-slate-50'
+            className={`px-2.5 py-1 rounded whitespace-nowrap font-semibold text-[11px] transition-colors flex items-center gap-1 cursor-pointer shrink-0 border ${
+              Number(selectedCh) === Number(ch.chapter_no)
+                ? 'bg-gray-900 text-white border-gray-900'
+                : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'
             }`}
           >
             <span>अध्याय {ch.chapter_no}</span>
             {!isMathSubject && Number(ch.chapter_no) > 1 && !isPaid && (
-              <span className="text-[11px] text-stone-500" title="Locked">🔒</span>
+              <span className="text-[10px]" title="Locked">🔒</span>
             )}
           </button>
         ))}
       </div>
 
       {currentChapter ? (
-        <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm animate-fade-in">
-          <div className="p-4 sm:p-5 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-            <div>
-              <span className="text-xs font-bold text-red-700">अध्याय क्रमांक {currentChapter.chapter_no}</span>
-              <h3 className="text-lg sm:text-xl font-black text-stone-900">{currentChapter.chapter_name_hindi}</h3>
-            </div>
-            {currentChapter.chapter_name && (
-              <span className="text-xs text-stone-500 italic">({currentChapter.chapter_name})</span>
-            )}
-          </div>
-
-          {/* Navigation Tabs: Math shows ONLY Exercise Solutions + Objective (MCQs); other subjects show all 5 tabs */}
+        <div className="w-full print:border-0">
+          {/* Navigation Tabs (hidden on print) */}
           {isMathSubject ? (
-            <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-100/90 p-1.5 gap-2">
+            <div className="print:hidden grid grid-cols-2 border border-gray-300 bg-white mb-2.5 divide-x divide-gray-300">
               <button
                 onClick={() => setActiveTab('qna')}
-                className={`py-2.5 px-3 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`py-2 px-3 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   effectiveTab === 'qna'
-                    ? 'bg-gradient-to-r from-red-700 to-rose-600 text-white shadow-sm ring-1 ring-red-400'
-                    : 'bg-white text-stone-700 border border-slate-200/80 hover:bg-slate-50'
+                    ? 'bg-gray-900 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                <BookMarked className="w-4 h-4 shrink-0" />
-                <span>प्रश्नावली हल (NCERT Solution)</span>
+                <BookMarked className="w-3.5 h-3.5 shrink-0" />
+                <span>प्रश्नावली हल (NCERT)</span>
               </button>
 
               <button
                 onClick={() => setActiveTab('mcq')}
-                className={`py-2.5 px-3 rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`py-2 px-3 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   effectiveTab === 'mcq'
-                    ? 'bg-gradient-to-r from-blue-700 to-indigo-700 text-white shadow-sm ring-1 ring-blue-400'
-                    : 'bg-white text-stone-700 border border-slate-200/80 hover:bg-slate-50'
+                    ? 'bg-gray-900 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>वस्तुनिष्ठ प्रश्न (Objective)</span>
               </button>
             </div>
           ) : (
-            <div className="flex border-b border-slate-200 overflow-x-auto scrollbar-none bg-slate-50/80 p-1.5 gap-1.5">
-              {/* Tab 1: पाठ परिचय */}
-              <button 
-                onClick={() => setActiveTab('intro')} 
-                className={`px-3 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'intro' 
-                    ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm ring-1 ring-amber-400' 
-                    : 'text-stone-600 hover:bg-white hover:text-stone-900'
+            <div className="print:hidden flex border border-gray-300 overflow-x-auto scrollbar-none bg-white mb-2.5 divide-x divide-gray-200">
+              <button
+                onClick={() => setActiveTab('intro')}
+                className={`flex-1 px-2.5 py-2 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
+                  activeTab === 'intro'
+                    ? 'bg-gray-900 text-white'
+                    : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                <BookOpen className="w-3.5 h-3.5" /> 
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
                 <span>पाठ परिचय</span>
               </button>
 
-              {/* Tab 2: विस्तृत नोट्स */}
-              <button 
-                onClick={() => setActiveTab('notes')} 
-                className={`px-3 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'notes' 
-                    ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-sm ring-1 ring-indigo-400' 
-                    : 'text-stone-600 hover:bg-white hover:text-stone-900'
+              <button
+                onClick={() => setActiveTab('notes')}
+                className={`flex-1 px-2.5 py-2 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
+                  activeTab === 'notes'
+                    ? 'bg-gray-900 text-white'
+                    : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                <FileText className="w-3.5 h-3.5" /> 
+                <FileText className="w-3.5 h-3.5 shrink-0" />
                 <span>विस्तृत नोट्स</span>
               </button>
 
-              {/* Tab 3: टॉपर टिप्स */}
-              <button 
-                onClick={() => setActiveTab('tips')} 
-                className={`px-3 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'tips' 
-                    ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-stone-950 shadow-sm ring-1 ring-amber-300' 
-                    : 'text-stone-600 hover:bg-white hover:text-stone-900'
+              <button
+                onClick={() => setActiveTab('tips')}
+                className={`flex-1 px-2.5 py-2 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
+                  activeTab === 'tips'
+                    ? 'bg-gray-900 text-white'
+                    : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                <Award className="w-3.5 h-3.5" /> 
+                <Award className="w-3.5 h-3.5 shrink-0" />
                 <span>टॉपर टिप्स</span>
               </button>
 
-              {/* Tab 4: NCERT प्रश्न-उत्तर */}
-              <button 
-                onClick={() => setActiveTab('qna')} 
-                className={`px-3 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'qna' 
-                    ? 'bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-sm ring-1 ring-rose-400' 
-                    : 'text-stone-600 hover:bg-white hover:text-stone-900'
+              <button
+                onClick={() => setActiveTab('qna')}
+                className={`flex-1 px-2.5 py-2 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
+                  activeTab === 'qna'
+                    ? 'bg-gray-900 text-white'
+                    : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                <MessageSquare className="w-3.5 h-3.5" /> 
+                <MessageSquare className="w-3.5 h-3.5 shrink-0" />
                 <span>NCERT प्रश्न</span>
               </button>
 
-              {/* Tab 5: 50 MCQs */}
-              <button 
-                onClick={() => setActiveTab('mcq')} 
-                className={`px-3 py-2 rounded-2xl font-black text-xs flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'mcq' 
-                    ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-sm ring-1 ring-blue-400' 
-                    : 'text-stone-600 hover:bg-white hover:text-stone-900'
+              <button
+                onClick={() => setActiveTab('mcq')}
+                className={`flex-1 px-2.5 py-2 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
+                  activeTab === 'mcq'
+                    ? 'bg-gray-900 text-white'
+                    : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                <CheckCircle2 className="w-3.5 h-3.5" /> 
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>50 MCQs</span>
               </button>
             </div>
           )}
 
-          {/* Render Active Tab using Modern ChapterContentRenderer */}
-          <div className="p-2.5 sm:p-5 bg-slate-50/50 min-h-[400px]">
-            <ChapterContentRenderer 
-              activeTab={effectiveTab}
-              currentChapter={currentChapter}
-              isMathSubject={isMathSubject}
-              onStartPaidTest={() => setShowPaidTest(true)}
-            />
-          </div>
+          {/* Render Active Tab inside Crisp A4 Sheet / Flipbook Reader */}
+          <ChapterContentRenderer
+            activeTab={effectiveTab}
+            currentChapter={currentChapter}
+            subjectName={resolvedSectionTitle}
+            isMathSubject={isMathSubject}
+            onStartPaidTest={() => setShowPaidTest(true)}
+          />
         </div>
       ) : (
-        <div className="p-8 text-center bg-white rounded-3xl border border-slate-200 text-stone-500 text-xs">
+        <div className="p-6 text-center bg-white border border-gray-300 text-gray-600 text-xs">
           यह अध्याय अभी उपलब्ध नहीं है।
         </div>
       )}

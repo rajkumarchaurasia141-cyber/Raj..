@@ -6,7 +6,7 @@ const WHATSAPP_PROMO_URL =
 
 export function ContactPromoBanner() {
   return (
-    <div className="bg-white border border-stone-300 rounded-2xl p-5 sm:p-6 shadow-xs">
+    <div className="print:hidden bg-white border border-stone-300 rounded-2xl p-5 sm:p-6 shadow-xs">
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5 text-center sm:text-left">
         <img
           src="./raj-sir.jpg"

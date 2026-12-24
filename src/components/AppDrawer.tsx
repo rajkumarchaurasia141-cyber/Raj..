@@ -139,7 +139,7 @@ export function AppDrawer({ isOpen, onClose, onNavigate, onOpenVip }: AppDrawerP
                 <span>{isAdmin ? 'राजकुमार चौरसिया' : user?.name || 'अतिथि विद्यार्थी'}</span>
               </h3>
               <p className="text-xs text-stone-300 truncate">
-                {user?.email || 'BSEB GURU • टॉपर बैच'}
+                {user?.email || 'Vidya Agent Coaching Centre'}
               </p>
               
               {/* VIP / Admin Status Badge */}
