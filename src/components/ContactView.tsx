@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Mail, Send, CheckCircle2, Phone, MapPin, Sparkles } from 'lucide-react';
+import { ContactPromoBanner } from './ContactPromoBanner';
 
 interface ContactViewProps {
   onBack: () => void;
@@ -44,6 +45,9 @@ export function ContactView({ onBack }: ContactViewProps) {
           यदि आपके मन में कोई प्रश्न, सुझाव या सहायता की आवश्यकता है, तो नीचे दिए गए फॉर्म या ईमेल के माध्यम से संपर्क करें।
         </p>
       </div>
+
+      {/* Plain White, Ink-Saving Promo Banner */}
+      <ContactPromoBanner />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Contact Info Cards */}

@@ -24,6 +24,7 @@ import {
 import { ClassRoutineModal } from './ClassRoutineModal';
 import { NcertBooksModal } from './NcertBooksModal';
 import { SocialMediaModal } from './SocialMediaModal';
+import { ContactPromoBanner } from './ContactPromoBanner';
 import { getDevicePushState } from '../services/pushNotificationService';
 
 interface HomeScreenProps {
@@ -463,6 +464,9 @@ export function HomeScreen({ onSelect, onOpenSubject, onNavigateTab, onOpenNotif
             </div>
           </a>
         </div>
+
+        {/* Director Raj Sir Paid Notes Promo Banner (Plain White, Ink-Saving) */}
+        <ContactPromoBanner />
       </div>
 
       {/* Bihar Guru AI Assistant Card */}

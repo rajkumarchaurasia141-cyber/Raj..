@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { db } from '../lib/firebase';
-import { doc, collection, onSnapshot } from 'firebase/firestore';
+import { doc, collection, onSnapshot, query, limit } from 'firebase/firestore';
 import { safeSetDoc, safeDeleteDoc } from '../utils/firestoreSafe';
+import { getYouTubeThumbnailUrl } from '../utils/youtubeHelper';
 import { useAuth } from './AuthContext';
 import { getStaticCollection, getStaticData } from '../lib/staticData';
 import { defaultSubjectsData } from '../data/defaultCurriculum';
@@ -843,6 +844,12 @@ const normalizeLiveClassItem = (raw: any): LiveClass => {
       if (v !== undefined) clean[k] = v;
     }
   }
+  const youtubeUrl = String(raw?.youtubeUrl || raw?.playbackUrl || '');
+  const autoYtThumb = getYouTubeThumbnailUrl(youtubeUrl) || '';
+  const rawThumb = String(raw?.thumbnailUrl || '');
+  // Always strip uploaded base64 thumbnails so docs stay tiny and sync cleanly across all phones
+  const safeThumb = rawThumb.startsWith('data:') ? autoYtThumb : (autoYtThumb || rawThumb);
+
   const createdIso = String(
     raw?.createdAt ||
       raw?.publishedAt ||
@@ -854,8 +861,9 @@ const normalizeLiveClassItem = (raw: any): LiveClass => {
     ...clean,
     id,
     title: String(raw?.title || 'बिहार बोर्ड कक्षा 10वीं विशेष क्लास'),
-    youtubeUrl: String(raw?.youtubeUrl || raw?.playbackUrl || ''),
-    playbackUrl: String(raw?.playbackUrl || raw?.youtubeUrl || ''),
+    youtubeUrl,
+    playbackUrl: String(raw?.playbackUrl || youtubeUrl),
+    thumbnailUrl: safeThumb,
     subjectName: String(raw?.subjectName || raw?.subject || 'सामान्य'),
     teacherName: String(raw?.teacherName || raw?.teacher || 'राज सर'),
     scheduledAt: String(raw?.scheduledAt || 'रिकॉर्डेड क्लास'),
@@ -1186,62 +1194,112 @@ export const DataProvider = ({ children }: any) => {
     return cleaned;
   });
 
-  // Sync live classes with browser localStorage cache and static defaults (static frontend hosting)
-  const syncLiveClassesWithServer = React.useCallback(async () => {
+  const firestoreLiveIdsRef = React.useRef<Set<string>>(new Set());
+
+  // Helper to merge default + local + live Firestore records consistently
+  const mergeAndPersistLiveClasses = React.useCallback((firestoreItems: LiveClass[], removedIds?: Set<string>) => {
+    const deletedSet = getDeletedLiveIdsSet();
+    const map = new Map<string, LiveClass>();
+
+    defaultLiveClasses.forEach((c) => {
+      if (c && c.id && !deletedSet.has(c.id) && !removedIds?.has(c.id) && !isAiStudioLectureItem(c)) {
+        map.set(c.id, normalizeLiveClassItem(c));
+      }
+    });
+
     try {
-      const deletedSet = getDeletedLiveIdsSet();
-      let localCached: LiveClass[] = [];
+      const rawCache = localStorage.getItem('bseb_live_classes_cache');
+      if (rawCache) {
+        const parsed = JSON.parse(rawCache);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((c) => {
+            if (c && c.id && !deletedSet.has(c.id) && !removedIds?.has(c.id) && !isAiStudioLectureItem(c)) {
+              map.set(c.id, normalizeLiveClassItem(c));
+            }
+          });
+        }
+      }
+    } catch {}
+
+    // Cloud Firestore entries always take priority so live status & YouTube links stay synced on all phones
+    firestoreItems.forEach((c) => {
+      if (c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c)) {
+        map.set(c.id, normalizeLiveClassItem(c));
+      }
+    });
+
+    const merged = Array.from(map.values()).sort(
+      (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+    );
+    try {
+      localStorage.setItem('bseb_live_classes_cache', JSON.stringify(merged));
+    } catch {}
+    setLiveClasses(merged);
+  }, []);
+
+  // Real-time Firestore listener so adding/scheduling/going live immediately appears on EVERY student's phone
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    try {
+      const liveQuery = query(collection(db, 'live_classes'), limit(100));
+      unsub = onSnapshot(
+        liveQuery,
+        (snapshot) => {
+          const remoteItems: LiveClass[] = [];
+          const nextIds = new Set<string>();
+          const removedIds = new Set<string>();
+
+          snapshot.forEach((docSnap) => {
+            const raw = { id: docSnap.id, ...(docSnap.data() as any) };
+            if (!isAiStudioLectureItem(raw)) {
+              nextIds.add(docSnap.id);
+              remoteItems.push(normalizeLiveClassItem(raw));
+            }
+          });
+
+          // Track documents deleted from Firestore so they disappear on all phones immediately
+          firestoreLiveIdsRef.current.forEach((oldId) => {
+            if (!nextIds.has(oldId)) removedIds.add(oldId);
+          });
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === 'removed') {
+              removedIds.add(change.doc.id);
+            }
+          });
+          firestoreLiveIdsRef.current = nextIds;
+
+          mergeAndPersistLiveClasses(remoteItems, removedIds);
+        },
+        (err) => {
+          console.warn('Firestore live_classes sync warning:', err?.message || String(err));
+        }
+      );
+    } catch (err: any) {
+      console.warn('Firestore live_classes listener init warning:', err?.message || String(err));
+    }
+
+    const onCustomSync = () => {
       try {
         const rawCache = localStorage.getItem('bseb_live_classes_cache');
         if (rawCache) {
           const parsed = JSON.parse(rawCache);
           if (Array.isArray(parsed)) {
-            localCached = parsed
-              .filter((c) => c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c))
-              .map((c) => normalizeLiveClassItem(c));
+            setLiveClasses(
+              parsed
+                .filter((c) => c && c.id && !getDeletedLiveIdsSet().has(c.id) && !isAiStudioLectureItem(c))
+                .map((c) => normalizeLiveClassItem(c))
+                .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+            );
           }
         }
       } catch {}
-
-      setLiveClasses((prev) => {
-        const map = new Map<string, LiveClass>();
-        defaultLiveClasses.forEach((c) => {
-          if (c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c)) {
-            map.set(c.id, normalizeLiveClassItem(c));
-          }
-        });
-        prev.forEach((c) => {
-          if (c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c)) {
-            map.set(c.id, normalizeLiveClassItem(c));
-          }
-        });
-        localCached.forEach((c) => {
-          if (c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c)) {
-            map.set(c.id, normalizeLiveClassItem(c));
-          }
-        });
-        const merged = Array.from(map.values()).sort(
-          (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-        );
-        try {
-          localStorage.setItem('bseb_live_classes_cache', JSON.stringify(merged));
-        } catch {}
-        return merged;
-      });
-    } catch {}
-  }, []);
-
-  // Run local sync on mount and on custom update event
-  useEffect(() => {
-    syncLiveClassesWithServer();
-    const onCustomSync = () => {
-      syncLiveClassesWithServer();
     };
     window.addEventListener('bseb-live-classes-updated', onCustomSync);
     return () => {
+      if (unsub) unsub();
       window.removeEventListener('bseb-live-classes-updated', onCustomSync);
     };
-  }, [syncLiveClassesWithServer]);
+  }, [mergeAndPersistLiveClasses]);
 
   const addLiveClass = async (classData: Omit<LiveClass, 'id'>): Promise<string> => {
     const id = 'live_' + Date.now();
@@ -1255,6 +1313,7 @@ export const DataProvider = ({ children }: any) => {
       isUploaded: true
     });
 
+    // Optimistically show immediately on admin device
     setLiveClasses((prev) => {
       const filteredPrev = prev.filter((c) => c.id !== id);
       const updated = [newClass, ...filteredPrev].sort(
@@ -1265,6 +1324,10 @@ export const DataProvider = ({ children }: any) => {
       } catch {}
       return updated;
     });
+
+    // Sync to Firestore so every student's phone receives the YouTube class instantly
+    await safeSetDoc(doc(db, 'live_classes', id), newClass, { merge: true }, 6000, true);
+    firestoreLiveIdsRef.current.add(id);
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('bseb-live-classes-updated'));
@@ -1278,10 +1341,12 @@ export const DataProvider = ({ children }: any) => {
       if (v !== undefined) cleanUpdates[k] = v;
     }
 
+    let mergedForCloud: LiveClass | null = null;
     setLiveClasses((prev) => {
       const updated = prev.map((c) => {
         if (c.id === id) {
-          return normalizeLiveClassItem({ ...c, ...cleanUpdates });
+          mergedForCloud = normalizeLiveClassItem({ ...c, ...cleanUpdates });
+          return mergedForCloud;
         }
         return c;
       });
@@ -1290,6 +1355,13 @@ export const DataProvider = ({ children }: any) => {
       } catch {}
       return updated;
     });
+
+    // Write full normalized item with merge: true so default classes also sync across all phones
+    const cloudPayload = mergedForCloud
+      ? mergedForCloud
+      : cleanUpdates;
+    await safeSetDoc(doc(db, 'live_classes', id), cloudPayload, { merge: true }, 6000, true);
+    firestoreLiveIdsRef.current.add(id);
   };
 
   const deleteLiveClass = async (id: string): Promise<void> => {
@@ -1309,6 +1381,9 @@ export const DataProvider = ({ children }: any) => {
       } catch {}
       return updated;
     });
+
+    firestoreLiveIdsRef.current.delete(id);
+    await safeDeleteDoc(doc(db, 'live_classes', id), 6000, true);
   };
 
   const [dailyQuizzes, setDailyQuizzes] = useState<DailyQuizItem[]>(defaultDailyQuizzes);

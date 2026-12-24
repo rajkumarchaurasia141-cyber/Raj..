@@ -223,7 +223,7 @@ export function AdminLiveClassesManager() {
 
       if (editingId) {
         await updateLiveClass(editingId, payload);
-        setSuccessMsg(`✅ "${title.trim()}" अपडेट हो गया है और ऐप के लाइव सेक्शन में दिख रहा है!`);
+        setSuccessMsg(`✅ "${title.trim()}" अपडेट हो गया है और सभी छात्रों के फोन में सिंक हो गया है!`);
       } else {
         await addLiveClass({
           ...payload,
@@ -235,10 +235,10 @@ export function AdminLiveClassesManager() {
           contentId: `vid_${ytId || ytPlaylistId || Date.now()}`,
           subjectName,
           title: title.trim(),
-          url: `/?tab=live`
+          url: `#/?tab=live`
         }).catch(() => {});
 
-        setSuccessMsg('✅ YouTube वीडियो सीधे ऐप के लाइव सेक्शन में जोड़ दिया गया है!');
+        setSuccessMsg('✅ YouTube वीडियो सभी छात्रों के फोन के लाइव सेक्शन में तुरंत जोड़ दिया गया है!');
       }
 
       resetForm();
