@@ -62,7 +62,6 @@ import {
   formatWatchDuration,
   DEFAULT_BATCH_STUDENTS
 } from '../services/attendanceTracker';
-import { AdsterraBanner } from './AdsterraBanner';
 import { setStudyOrTestMode } from '../utils/adManager';
 
 interface LiveClassesViewProps {
@@ -1809,10 +1808,6 @@ export function LiveClassesView({ onOpenVip }: LiveClassesViewProps) {
                 </p>
               </div>
 
-              {/* Banner Ad below Video Player */}
-              <div className="py-2 flex justify-center">
-                <AdsterraBanner />
-              </div>
             </div>
           </div>
 
@@ -2022,10 +2017,6 @@ export function LiveClassesView({ onOpenVip }: LiveClassesViewProps) {
             </div>
           )}
 
-          {/* Banner Ad at bottom of Live Classes Feed */}
-          <div className="px-3 pt-2 flex justify-center">
-            <AdsterraBanner />
-          </div>
         </div>
       )}
 

@@ -24,7 +24,6 @@ import {
 import { ClassRoutineModal } from './ClassRoutineModal';
 import { NcertBooksModal } from './NcertBooksModal';
 import { SocialMediaModal } from './SocialMediaModal';
-import { AdsterraBanner } from './AdsterraBanner';
 import { getDevicePushState } from '../services/pushNotificationService';
 
 interface HomeScreenProps {
@@ -498,9 +497,6 @@ export function HomeScreen({ onSelect, onOpenSubject, onNavigateTab, onOpenNotif
           </div>
         </div>
       </div>
-
-      {/* Adsterra 300x250 Banner Ad (Centered at Bottom) */}
-      <AdsterraBanner />
 
       {/* Modals */}
       {showRoutine && <ClassRoutineModal onClose={() => setShowRoutine(false)} />}

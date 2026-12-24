@@ -31,7 +31,6 @@ import { PyqView } from './components/PyqView';
 import { CrashCourseView } from './components/CrashCourseView';
 import { AdminDailyTestPage } from './components/AdminDailyTestPage';
 import { StudentDailyTestPage } from './components/StudentDailyTestPage';
-import { GlobalAdController } from './components/AdsterraBanner';
 import { recordAppDownload, syncUserIdentityWithDownload } from './services/downloadTracker';
 
 // Password check logic function as requested
@@ -628,7 +627,6 @@ function MainApp() {
         )}
 
         <InstallAppBanner />
-        <GlobalAdController />
       </div>
     </div>
   );
