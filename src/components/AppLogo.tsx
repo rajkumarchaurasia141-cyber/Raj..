@@ -19,7 +19,7 @@ export function AppLogo({
   const { appConfig } = useData();
 
   // If admin has set a custom uploaded logo URL, use it; otherwise use the official SVG badge
-  const logoSrc = appConfig?.appLogoUrl || '/app_logo.svg';
+  const logoSrc = appConfig?.appLogoUrl || './app_logo.svg';
 
   const shapeClasses = variant === 'circle' 
     ? 'rounded-full' 
@@ -43,8 +43,9 @@ export function AppLogo({
         onError={(e) => {
           // If custom URL fails, smoothly fallback to default SVG
           const target = e.currentTarget;
-          if (target.src !== window.location.origin + '/app_logo.svg') {
-            target.src = '/app_logo.svg';
+          const fallbackUrl = new URL('./app_logo.svg', window.location.href).href;
+          if (target.src !== fallbackUrl) {
+            target.src = './app_logo.svg';
           }
         }}
       />

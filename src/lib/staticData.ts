@@ -26,7 +26,7 @@ export async function getStaticData() {
   }
 
   try {
-    const res = await fetch('/app_data.json', {
+    const res = await fetch('./app_data.json', {
       headers: { Accept: 'application/json' }
     });
     if (!res.ok) {

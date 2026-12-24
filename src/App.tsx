@@ -94,38 +94,47 @@ function MainApp() {
     };
   }, []);
   
-  const isAdminDailyTestQuery = typeof window !== 'undefined' && 
-    (window.location.pathname === '/admin/daily-test' || window.location.pathname.endsWith('/admin/daily-test') || window.location.search.includes('tab=admin_daily_test'));
-  const isDailyTestQuery = typeof window !== 'undefined' && 
-    (window.location.pathname === '/daily-test' || window.location.pathname.endsWith('/daily-test') || window.location.search.includes('tab=daily_test'));
-  const isAdminQuery = typeof window !== 'undefined' && 
-    (window.location.pathname === '/admin' || window.location.pathname.endsWith('/admin') || window.location.search.includes('tab=admin'));
-  const isAboutQuery = typeof window !== 'undefined' && window.location.pathname.includes('/about');
-  const isContactQuery = typeof window !== 'undefined' && window.location.pathname.includes('/contact');
-  const isPrivacyQuery = typeof window !== 'undefined' && window.location.pathname.includes('/privacy');
+  const parseRouteFromLocation = React.useCallback(() => {
+    if (typeof window === 'undefined') return { tab: 'home', subject: null as string | null };
+    const rawHash = window.location.hash.replace(/^#/, '');
+    const [hashPathPart, hashQueryPart] = rawHash.split('?');
+    const hashPath = (hashPathPart || '').replace(/\/+$/, '');
+    const hashParams = new URLSearchParams(hashQueryPart || '');
+    const searchParams = new URLSearchParams(window.location.search);
+    const pathname = window.location.pathname;
 
-  const getInitialTab = () => {
-    if (isAdminDailyTestQuery) return 'admin_daily_test';
-    if (isDailyTestQuery) return 'daily_test';
-    if (isAboutQuery) return 'about';
-    if (isContactQuery) return 'contact';
-    if (isPrivacyQuery) return 'privacy';
-    if (isAdminQuery) return 'admin';
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get('tab');
-      if (tabParam) return tabParam;
-    }
-    return 'home';
-  };
+    const tabParam = hashParams.get('tab') || searchParams.get('tab');
+    const subjectParam = hashParams.get('subject') || searchParams.get('subject') || null;
 
-  const getInitialSubject = () => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('subject') || null;
+    if (hashPath === '/admin/daily-test' || pathname.endsWith('/admin/daily-test') || tabParam === 'admin_daily_test') {
+      return { tab: 'admin_daily_test', subject: null };
     }
-    return null;
-  };
+    if (hashPath === '/daily-test' || pathname.endsWith('/daily-test') || tabParam === 'daily_test') {
+      return { tab: 'daily_test', subject: null };
+    }
+    if (hashPath === '/admin' || pathname.endsWith('/admin') || tabParam === 'admin') {
+      return { tab: 'admin', subject: null };
+    }
+    if (hashPath === '/about' || pathname.includes('/about')) {
+      return { tab: 'about', subject: null };
+    }
+    if (hashPath === '/contact' || pathname.includes('/contact')) {
+      return { tab: 'contact', subject: null };
+    }
+    if (hashPath === '/privacy-policy' || hashPath === '/privacy' || pathname.includes('/privacy')) {
+      return { tab: 'privacy', subject: null };
+    }
+    if (tabParam) {
+      return { tab: tabParam, subject: subjectParam };
+    }
+    if (subjectParam) {
+      return { tab: 'explorer', subject: subjectParam };
+    }
+    return { tab: 'home', subject: null };
+  }, []);
+
+  const getInitialTab = () => parseRouteFromLocation().tab;
+  const getInitialSubject = () => parseRouteFromLocation().subject;
 
   const [activeTab, setActiveTab] = useState(getInitialTab());
   const [selectedSubject, setSelectedSubject] = useState<string | null>(getInitialSubject());
@@ -152,52 +161,65 @@ function MainApp() {
 
   const mainScrollRef = React.useRef<HTMLElement>(null);
 
-  // Deep-link navigation handler for Push Notification clicks & URL parameters
+  // Deep-link navigation handler for Push Notification clicks & hash/URL parameters
   const handleNavigateDeepLink = React.useCallback((rawUrl: string) => {
     if (!rawUrl || typeof window === 'undefined') return;
     try {
-      const parsed = new URL(rawUrl, window.location.origin);
-      const path = parsed.pathname;
-      const params = parsed.searchParams;
+      const normalizedRaw = rawUrl.startsWith('#') ? rawUrl.slice(1) : rawUrl;
+      const parsed = new URL(normalizedRaw, window.location.origin);
+      const hashPart = parsed.hash.replace(/^#/, '');
+      const [hashPath, hashQuery] = hashPart.split('?');
+      const path = (hashPath || parsed.pathname).replace(/\/+$/, '');
+      const params = new URLSearchParams(hashQuery || parsed.search);
       const tab = params.get('tab');
       const subject = params.get('subject');
 
-      window.history.pushState({}, '', parsed.pathname + parsed.search);
-
       if (path === '/daily-test' || path.endsWith('/daily-test') || tab === 'daily_test') {
+        window.location.hash = '#/daily-test';
         setSelectedSubject(null);
         setActiveTab('daily_test');
       } else if (path === '/admin/daily-test' || tab === 'admin_daily_test') {
+        window.location.hash = '#/admin/daily-test';
         setSelectedSubject(null);
         setActiveTab('admin_daily_test');
       } else if (tab === 'explorer' && subject) {
+        window.location.hash = `#/?tab=explorer&subject=${encodeURIComponent(subject)}`;
         setSelectedSubject(subject);
         setActiveTab('explorer');
       } else if (tab === 'downloads') {
+        window.location.hash = subject ? `#/?tab=downloads&subject=${encodeURIComponent(subject)}` : '#/?tab=downloads';
         if (subject) setSelectedSubject(subject);
         setActiveTab('downloads');
       } else if (tab === 'live') {
+        window.location.hash = '#/?tab=live';
         setSelectedSubject(null);
         setActiveTab('live');
       } else if (tab === 'daily_quiz') {
+        window.location.hash = '#/?tab=daily_quiz';
         setSelectedSubject(null);
         setActiveTab('daily_quiz');
       } else if (tab === 'crash_course') {
+        window.location.hash = '#/?tab=crash_course';
         setSelectedSubject(null);
         setActiveTab('crash_course');
       } else if (tab === 'my_courses') {
+        window.location.hash = '#/?tab=my_courses';
         setSelectedSubject(null);
         setActiveTab('my_courses');
       } else if (tab === 'leaderboard') {
+        window.location.hash = '#/?tab=leaderboard';
         setSelectedSubject(null);
         setActiveTab('leaderboard');
       } else if (tab === 'chat') {
+        window.location.hash = '#/?tab=chat';
         setSelectedSubject(null);
         setActiveTab('chat');
       } else if (subject) {
+        window.location.hash = `#/?tab=explorer&subject=${encodeURIComponent(subject)}`;
         setSelectedSubject(subject);
         setActiveTab('explorer');
       } else {
+        window.location.hash = '#/';
         setSelectedSubject(null);
         setActiveTab('home');
       }
@@ -267,8 +289,18 @@ function MainApp() {
       }
     };
 
+    const handleHashChange = () => {
+      const next = parseRouteFromLocation();
+      setSelectedSubject(next.subject);
+      setActiveTab(next.tab);
+    };
+
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handleHashChange);
+    };
   }, [
     showDrawer,
     showNotifications,
@@ -277,7 +309,8 @@ function MainApp() {
     showNcert,
     showSocial,
     selectedSubject,
-    activeTab
+    activeTab,
+    parseRouteFromLocation
   ]);
 
   const handleTabChange = (tab: string) => {
@@ -289,14 +322,17 @@ function MainApp() {
       setSelectedSubject(null);
       setActiveTab(tab);
       try {
-        const path = tab === 'about' ? '/about' 
-          : tab === 'contact' ? '/contact' 
-          : tab === 'privacy' ? '/privacy-policy' 
-          : tab === 'admin' ? '/admin' 
-          : tab === 'admin_daily_test' ? '/admin/daily-test' 
-          : tab === 'daily_test' ? '/daily-test' 
-          : '/';
-        window.history.pushState({ tab, selectedSubject: null }, '', path);
+        const hash = tab === 'about' ? '#/about'
+          : tab === 'contact' ? '#/contact'
+          : tab === 'privacy' ? '#/privacy-policy'
+          : tab === 'admin' ? '#/admin'
+          : tab === 'admin_daily_test' ? '#/admin/daily-test'
+          : tab === 'daily_test' ? '#/daily-test'
+          : tab === 'home' ? '#/'
+          : `#/?tab=${encodeURIComponent(tab)}`;
+        if (window.location.hash !== hash) {
+          window.location.hash = hash;
+        }
       } catch (e) {}
       mainScrollRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -586,7 +622,7 @@ function MainApp() {
             <PrivacyPolicyView onBack={() => setActiveTab('home')} />
           )}
 
-          {/* App Footer with AdSense Pages Links */}
+          {/* App Footer with Information Pages Links */}
           <Footer onNavigate={handleTabChange} />
         </main>
 

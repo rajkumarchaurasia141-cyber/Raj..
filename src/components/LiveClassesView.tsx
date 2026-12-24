@@ -62,7 +62,6 @@ import {
   formatWatchDuration,
   DEFAULT_BATCH_STUDENTS
 } from '../services/attendanceTracker';
-import { setStudyOrTestMode } from '../utils/adManager';
 
 interface LiveClassesViewProps {
   onOpenVip: () => void;
@@ -577,15 +576,6 @@ export function LiveClassesView({ onOpenVip }: LiveClassesViewProps) {
   const [menuOpenClass, setMenuOpenClass] = useState<LiveClass | null>(null);
   const [descriptionExpanded, setDescriptionExpanded] = useState<boolean>(false);
 
-  // Shield active video lecture viewing so popup ads never interrupt students watching a class
-  useEffect(() => {
-    if (selectedClass) {
-      setStudyOrTestMode(true, 'live_video_player');
-    } else {
-      setStudyOrTestMode(false);
-    }
-    return () => setStudyOrTestMode(false);
-  }, [selectedClass]);
 
   // Broken image fallback tracker
   const [failedThumbnails, setFailedThumbnails] = useState<Record<string, boolean>>({});

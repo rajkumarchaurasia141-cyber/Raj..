@@ -6,6 +6,7 @@ import { useAuth } from './AuthContext';
 import { getStaticCollection, getStaticData } from '../lib/staticData';
 import { defaultSubjectsData } from '../data/defaultCurriculum';
 import { defaultPaidPdfNotes } from '../data/defaultPdfNotes';
+import { staticAppDailyQuizzes } from '../data/staticAppData';
 import { Subject, PaidPdfNote, LiveClass, DailyQuizItem, LeaderboardEntry, RoutineItem, MotivationalQuote, NotificationItem, AppConfig, BannerItem, PyqItem, CrashCoursePdf } from '../types';
 
 export const defaultBanners: BannerItem[] = [
@@ -613,7 +614,8 @@ export const defaultDailyQuizzes: DailyQuizItem[] = [
         explanation: '11 केवल 1 और 11 से विभाजित होती है, अतः यह अभाज्य संख्या है।'
       }
     ]
-  }
+  },
+  ...staticAppDailyQuizzes
 ];
 
 export const defaultLeaderboard: LeaderboardEntry[] = [
@@ -1184,12 +1186,10 @@ export const DataProvider = ({ children }: any) => {
     return cleaned;
   });
 
-  // Bidirectional sync between browser localStorage cache, Server (/api/sync-live-classes & /api/live-classes), and Firestore
+  // Sync live classes with browser localStorage cache and static defaults (static frontend hosting)
   const syncLiveClassesWithServer = React.useCallback(async () => {
     try {
       const deletedSet = getDeletedLiveIdsSet();
-      const deletedIds = Array.from(deletedSet);
-
       let localCached: LiveClass[] = [];
       try {
         const rawCache = localStorage.getItem('bseb_live_classes_cache');
@@ -1203,68 +1203,42 @@ export const DataProvider = ({ children }: any) => {
         }
       } catch {}
 
-      // Push any locally cached classes (including yesterday/today Admin uploads) to server & receive merged list
-      const res = await fetch('/api/sync-live-classes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          classes: localCached,
-          deletedIds
-        })
-      });
-
-      if (res.ok) {
-        const payload = await res.json();
-        const serverClasses: LiveClass[] = Array.isArray(payload.live_classes)
-          ? payload.live_classes
-          : [];
-
-        setLiveClasses((prev) => {
-          const map = new Map<string, LiveClass>();
-          defaultLiveClasses.forEach((c) => {
-            if (c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c)) {
-              map.set(c.id, normalizeLiveClassItem(c));
-            }
-          });
-          prev.forEach((c) => {
-            if (c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c)) {
-              map.set(c.id, normalizeLiveClassItem(c));
-            }
-          });
-          localCached.forEach((c) => {
-            if (c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c)) {
-              map.set(c.id, normalizeLiveClassItem(c));
-            }
-          });
-          serverClasses.forEach((c) => {
-            if (c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c)) {
-              map.set(c.id, normalizeLiveClassItem(c));
-            }
-          });
-          const merged = Array.from(map.values()).sort(
-            (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-          );
-          try {
-            localStorage.setItem('bseb_live_classes_cache', JSON.stringify(merged));
-          } catch {}
-          return merged;
+      setLiveClasses((prev) => {
+        const map = new Map<string, LiveClass>();
+        defaultLiveClasses.forEach((c) => {
+          if (c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c)) {
+            map.set(c.id, normalizeLiveClassItem(c));
+          }
         });
-      }
+        prev.forEach((c) => {
+          if (c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c)) {
+            map.set(c.id, normalizeLiveClassItem(c));
+          }
+        });
+        localCached.forEach((c) => {
+          if (c && c.id && !deletedSet.has(c.id) && !isAiStudioLectureItem(c)) {
+            map.set(c.id, normalizeLiveClassItem(c));
+          }
+        });
+        const merged = Array.from(map.values()).sort(
+          (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        );
+        try {
+          localStorage.setItem('bseb_live_classes_cache', JSON.stringify(merged));
+        } catch {}
+        return merged;
+      });
     } catch {}
   }, []);
 
-  // Run sync on mount, every 12 seconds, and on custom update event
+  // Run local sync on mount and on custom update event
   useEffect(() => {
     syncLiveClassesWithServer();
-    const pollTimer = setInterval(() => {
-      syncLiveClassesWithServer();
-    }, 12000);
     const onCustomSync = () => {
       syncLiveClassesWithServer();
     };
     window.addEventListener('bseb-live-classes-updated', onCustomSync);
     return () => {
-      clearInterval(pollTimer);
       window.removeEventListener('bseb-live-classes-updated', onCustomSync);
     };
   }, [syncLiveClassesWithServer]);
@@ -1292,15 +1266,6 @@ export const DataProvider = ({ children }: any) => {
       return updated;
     });
 
-    // Save to app_data.json so all students see the YouTube link immediately in the app
-    try {
-      await fetch('/api/save-live-class', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newClass)
-      });
-    } catch {}
-
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('bseb-live-classes-updated'));
     }
@@ -1308,7 +1273,6 @@ export const DataProvider = ({ children }: any) => {
   };
 
   const updateLiveClass = async (id: string, updates: Partial<LiveClass>): Promise<void> => {
-    let mergedItem: LiveClass | null = null;
     const cleanUpdates: Record<string, any> = {};
     for (const [k, v] of Object.entries(updates)) {
       if (v !== undefined) cleanUpdates[k] = v;
@@ -1317,8 +1281,7 @@ export const DataProvider = ({ children }: any) => {
     setLiveClasses((prev) => {
       const updated = prev.map((c) => {
         if (c.id === id) {
-          mergedItem = normalizeLiveClassItem({ ...c, ...cleanUpdates });
-          return mergedItem;
+          return normalizeLiveClassItem({ ...c, ...cleanUpdates });
         }
         return c;
       });
@@ -1327,16 +1290,6 @@ export const DataProvider = ({ children }: any) => {
       } catch {}
       return updated;
     });
-
-    if (mergedItem) {
-      try {
-        await fetch('/api/save-live-class', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(mergedItem)
-        });
-      } catch {}
-    }
   };
 
   const deleteLiveClass = async (id: string): Promise<void> => {
@@ -1356,14 +1309,6 @@ export const DataProvider = ({ children }: any) => {
       } catch {}
       return updated;
     });
-
-    try {
-      await fetch('/api/delete-live-class', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id })
-      });
-    } catch {}
   };
 
   const [dailyQuizzes, setDailyQuizzes] = useState<DailyQuizItem[]>(defaultDailyQuizzes);

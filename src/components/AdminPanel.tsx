@@ -788,7 +788,7 @@ export function AdminPanel({ onBack }: any) {
           <div className="relative z-10">
             <AdminDailyTestPage 
               onBack={() => setActiveTab('requests')}
-              onNavigateToStudent={() => { window.location.href = '/daily-test'; }}
+              onNavigateToStudent={() => { window.location.hash = '#/daily-test'; }}
             />
           </div>
         )}

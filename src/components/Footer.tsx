@@ -20,7 +20,7 @@ export function Footer({ onNavigate }: FooterProps) {
           </p>
         </div>
 
-        {/* Links to AdSense / Required Pages */}
+        {/* Links to Information Pages */}
         <div className="flex items-center gap-4 flex-wrap justify-center font-bold text-[#222222]">
           <button
             type="button"

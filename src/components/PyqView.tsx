@@ -80,10 +80,6 @@ export function PyqView({ onBack, onOpenVip }: PyqViewProps) {
         </div>
       </div>
 
-      {/* AdSense Top Banner Slot */}
-      <div className="w-full bg-stone-100 border border-dashed border-stone-300 rounded-2xl p-3 text-center text-xs text-stone-500 font-medium">
-        📢 [Google AdSense Banner Slot - Top] (AdSense approval ke baad yahan ad chalega)
-      </div>
 
       {/* Filters */}
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 space-y-3">
@@ -193,10 +189,6 @@ export function PyqView({ onBack, onOpenVip }: PyqViewProps) {
         )}
       </div>
 
-      {/* AdSense Bottom Banner Slot */}
-      <div className="w-full bg-stone-100 border border-dashed border-stone-300 rounded-2xl p-3 text-center text-xs text-stone-500 font-medium">
-        📢 [Google AdSense Banner Slot - Bottom] (AdSense approval ke baad yahan ad chalega)
-      </div>
 
       {/* Interactive Board Exam Paper & Solution Reader Modal */}
       {readingPaper && (

@@ -544,9 +544,5 @@
   "routine": [],
   "motivational_quotes": [],
   "notifications": [],
-  "app_config": {},
-  "vapid_keys": {
-    "publicKey": "BDJC_gAZk5CkIejsN-SmvcDgJ8CZASvqCJ5qWxfhGBn8409Jl0Pplf5AGBzg9oTJ2UUYNL1qtfOXaEs_oDo3iaw",
-    "privateKey": "eJ-WYI8BfRhHXLjtmTkq0ak7Y5X972w04tgWWwnqiCo"
-  }
+  "app_config": {}
 }

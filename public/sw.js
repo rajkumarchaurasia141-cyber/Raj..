@@ -1,13 +1,13 @@
-const CACHE_NAME = 'bseb-guru-v6';
+const CACHE_NAME = 'bseb-guru-v7';
 const PRECACHE_URLS = [
-  '/',
-  '/index.html',
-  '/app_data.json',
-  '/manifest.json',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon-maskable-192.png',
-  '/icon-maskable-512.png'
+  './',
+  './index.html',
+  './app_data.json',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-192.png',
+  './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -33,7 +33,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   if (!event.request.url.startsWith(self.location.origin)) return;
-  if (event.request.url.includes('/api/')) return;
 
   event.respondWith(
     fetch(event.request)
@@ -44,7 +43,7 @@ self.addEventListener('fetch', (event) => {
         const cached = await caches.match(event.request, { ignoreSearch: true });
         if (cached) return cached;
         if (event.request.mode === 'navigate') {
-          const fallback = await caches.match('/');
+          const fallback = (await caches.match('./index.html')) || (await caches.match('./'));
           if (fallback) return fallback;
         }
         if (event.request.url.includes('app_data.json')) {
@@ -65,10 +64,10 @@ self.addEventListener('push', (event) => {
   let payload = {
     title: 'BSEB GURU',
     body: '📚 BSEB GURU में नया अपडेट उपलब्ध है! अभी ऐप खोलें।',
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
     tag: 'bseb-guru-notification',
-    url: '/',
+    url: './',
     data: {}
   };
 
@@ -80,10 +79,10 @@ self.addEventListener('push', (event) => {
         ...parsed,
         title: parsed.title || 'BSEB GURU',
         body: parsed.body || parsed.description || payload.body,
-        icon: parsed.icon || '/icon-192.png',
-        badge: parsed.badge || '/icon-192.png',
+        icon: parsed.icon || './icon-192.png',
+        badge: parsed.badge || './icon-192.png',
         tag: parsed.tag || parsed.idempotencyKey || 'bseb-guru-' + Date.now(),
-        url: parsed.url || parsed.targetUrl || '/'
+        url: parsed.url || parsed.targetUrl || './'
       };
     } catch (e) {
       const text = event.data.text();
@@ -101,7 +100,7 @@ self.addEventListener('push', (event) => {
     renotify: true,
     vibrate: [200, 100, 200],
     data: {
-      url: payload.url || '/',
+      url: payload.url || './',
       actionType: payload.actionType || 'none',
       subjectId: payload.subjectId || null,
       chapterNo: payload.chapterNo || null,
@@ -130,8 +129,8 @@ self.addEventListener('notificationclick', (event) => {
   }
 
   const notifData = event.notification.data || {};
-  const rawTargetUrl = notifData.url || '/';
-  const targetUrl = new URL(rawTargetUrl, self.location.origin).href;
+  const rawTargetUrl = notifData.url || './';
+  const targetUrl = new URL(rawTargetUrl, self.registration.scope || self.location.origin).href;
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {

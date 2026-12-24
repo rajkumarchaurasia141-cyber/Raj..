@@ -252,18 +252,7 @@ export async function recordAppDownload(options: {
     const updatedList = [record, ...existingList.filter((r) => r.id !== record.id && r.deviceId !== deviceId)];
     saveCachedDownloads(updatedList);
 
-    // 1. Persist to backend server (app_data.json)
-    try {
-      await fetch('/api/track-download', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(record)
-      });
-    } catch (e) {
-      console.warn('Server download track note:', e);
-    }
-
-    // 2. Persist to Firestore collection 'app_downloads'
+    // Persist to Firestore collection 'app_downloads' (if available)
     try {
       await safeSetDoc(doc(db, 'app_downloads', record.id), record, { merge: true });
     } catch (e) {
@@ -396,28 +385,6 @@ export function subscribeToAppDownloads(
   // Initial emit from cache
   emitCombined();
 
-  // Fetch from server API
-  const fetchFromServer = async () => {
-    try {
-      const res = await fetch('/api/app-downloads');
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.downloads)) {
-          serverRecords = data.downloads;
-        }
-        if (typeof data.baseOffset === 'number') {
-          baseOffset = data.baseOffset;
-          try {
-            localStorage.setItem(LOCAL_STORAGE_BASE_OFFSET_KEY, String(baseOffset));
-          } catch {}
-        }
-        emitCombined();
-      }
-    } catch {}
-  };
-
-  fetchFromServer();
-
   // Listen to Firestore 'app_downloads' collection in real-time
   let unsubscribeFirestore: (() => void) | null = null;
   try {
@@ -456,7 +423,7 @@ export function subscribeToAppDownloads(
   } catch {}
 
   const handleCustomEvent = () => {
-    fetchFromServer();
+    baseOffset = getCachedBaseOffset();
     emitCombined();
   };
 
@@ -480,13 +447,6 @@ export async function updateAdminDownloadBaseOffset(newOffset: number): Promise<
       localStorage.setItem(LOCAL_STORAGE_BASE_OFFSET_KEY, String(clean));
     } catch {}
   }
-  try {
-    await fetch('/api/admin/download-tracker', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'set_offset', baseOffset: clean })
-    });
-  } catch {}
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('bseb-download-tracked'));
   }
@@ -496,14 +456,6 @@ export async function deleteDownloadRecord(id: string): Promise<void> {
   if (!id) return;
   const cached = getCachedDownloads().filter((r) => r.id !== id && r.deviceId !== id);
   saveCachedDownloads(cached);
-
-  try {
-    await fetch('/api/admin/download-tracker', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'delete_record', id })
-    });
-  } catch {}
 
   try {
     await deleteDoc(doc(db, 'app_downloads', id));

@@ -733,7 +733,7 @@ export function AdminDailyTestPage({ onBack, onNavigateToStudent }: AdminDailyTe
                   if (onNavigateToStudent) {
                     onNavigateToStudent();
                   } else {
-                    window.location.href = '/daily-test';
+                    window.location.hash = '#/daily-test';
                   }
                 }}
                 className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition shadow-xs cursor-pointer"

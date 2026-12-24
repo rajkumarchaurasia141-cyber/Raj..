@@ -27,7 +27,7 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
           Privacy Policy for BSEB GURU
         </h1>
         <p className="text-xs sm:text-sm text-stone-300 font-medium">
-          Last updated: October 2026. This policy outlines how we collect, use, and protect your information, including Google AdSense cookies compliance.
+          Last updated: October 2026. This policy outlines how we protect your privacy while using the ad-free BSEB GURU learning app.
         </p>
       </div>
 
@@ -46,13 +46,13 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
         <div className="space-y-2">
           <h2 className="text-base font-black text-stone-900 flex items-center gap-2">
             <Cookie className="w-5 h-5 text-amber-600" />
-            <span>2. Google AdSense & Cookies</span>
+            <span>2. Ad-Free Experience & Local Storage</span>
           </h2>
           <p className="text-stone-600">
-            We use third-party advertising companies, including <b>Google AdSense</b>, to serve ads when you visit our app or website. Google uses cookies (such as the DART cookie) to serve ads based on your prior visits to our app and other sites on the Internet.
+            <b>BSEB GURU</b> is 100% ad-free. We do not display third-party advertisements or use advertising tracking cookies.
           </p>
           <p className="text-stone-600">
-            Users may opt out of personalized advertising by visiting Google Ads Settings (<b>https://www.google.com/settings/ads</b>).
+            Your browser's local storage is used solely to save your study progress, quiz scores, bookmarks, and preferences directly on your device.
           </p>
         </div>
 
@@ -64,7 +64,7 @@ export function PrivacyPolicyView({ onBack }: PrivacyPolicyViewProps) {
           <ul className="list-disc pl-5 space-y-1 text-stone-600">
             <li>To deliver accurate BSEB Class 9th & 10th notes, test series, and live classes.</li>
             <li>To improve app performance, user experience, and study features.</li>
-            <li>To display relevant educational advertisements and sponsor offers.</li>
+            <li>To keep your quiz progress and saved classes available offline on your device.</li>
           </ul>
         </div>
 

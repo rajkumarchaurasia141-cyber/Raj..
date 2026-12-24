@@ -9,7 +9,6 @@ import {
   Clock
 } from 'lucide-react';
 import { playSound } from '../utils/audio';
-import { setStudyOrTestMode } from '../utils/adManager';
 
 interface StudentDailyTestPageProps {
   onBack?: () => void;
@@ -480,20 +479,7 @@ export function StudentDailyTestPage({ onBack, onNavigateToAdmin }: StudentDaily
   const [answers, setAnswers] = useState<{ [qIndex: number]: number }>({});
   const [score, setScore] = useState(0);
 
-  // Shield active test sessions so ads NEVER interrupt students while solving tests
-  React.useEffect(() => {
-    if (activeTest) {
-      setStudyOrTestMode(true, 'daily_test');
-    } else {
-      setStudyOrTestMode(false);
-    }
-    return () => {
-      setStudyOrTestMode(false);
-    };
-  }, [activeTest]);
-
   const handleExitTest = () => {
-    setStudyOrTestMode(false);
     setActiveTest(null);
   };
 

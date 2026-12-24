@@ -175,64 +175,23 @@ export function DoubtChatView({ onOpenVip }: { onOpenVip: () => void }) {
     setSelectedImage(null);
     setIsTyping(true);
 
-    try {
-      const res = await fetch('/api/ask-doubt', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          question: q,
-          image: currentImage,
-          history: newMessages.slice(-4)
-        })
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.answer) {
-          const answerText = data.answer;
-          setMessages((prev) => [
-            ...prev,
-            {
-              sender: 'bot' as const,
-              text: answerText,
-              time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })
-            }
-          ]);
-          setIsTyping(false);
-
-          // Automatically read aloud the answer for lightning-fast voice experience!
-          const newIdx = newMessages.length;
-          setActiveSpeakingIndex(newIdx);
-          speakHindiText(
-            answerText,
-            () => setActiveSpeakingIndex(newIdx),
-            () => setActiveSpeakingIndex(null)
-          );
-          return;
-        }
+    const reply = getAccurateDoubtAnswer(q || 'गणित या विज्ञान का प्रश्न');
+    const newIdx = newMessages.length;
+    setMessages((prev) => [
+      ...prev,
+      {
+        sender: 'bot' as const,
+        text: reply,
+        time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })
       }
-      throw new Error('Fallback required');
-    } catch (err) {
-      const reply = getAccurateDoubtAnswer(q || 'गणित या विज्ञान का प्रश्न');
-      const newIdx = newMessages.length;
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: 'bot' as const,
-          text: reply,
-          time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })
-        }
-      ]);
-      setIsTyping(false);
-      setActiveSpeakingIndex(newIdx);
-      speakHindiText(
-        reply,
-        () => setActiveSpeakingIndex(newIdx),
-        () => setActiveSpeakingIndex(null)
-      );
-    }
+    ]);
+    setIsTyping(false);
+    setActiveSpeakingIndex(newIdx);
+    speakHindiText(
+      reply,
+      () => setActiveSpeakingIndex(newIdx),
+      () => setActiveSpeakingIndex(null)
+    );
   };
 
   const handleSpeakMessage = (text: string, idx: number) => {

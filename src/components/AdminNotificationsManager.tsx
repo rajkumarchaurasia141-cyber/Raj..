@@ -297,22 +297,15 @@ export function AdminNotificationsManager() {
     setSendingPush(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/notifications/flush-digest', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const data = await res.json();
       await loadDashboardData();
       setFeedback({
         type: 'success',
-        text: data.flushed
-          ? `✅ बैच डाइजेस्ट नोटिफिकेशन सफलतापूर्वक भेज दिया गया! (Sent: ${data.sentCount || 0})`
-          : data.message || 'कोई पेंडिंग बैच आइटम नहीं था।'
+        text: 'स्टैटिक होस्टिंग मोड में कोई पेंडिंग सर्वर बैच डाइजेस्ट नहीं है।'
       });
     } catch (err: any) {
       setFeedback({
         type: 'error',
-        text: err?.message || 'बैच डाइजेस्ट भेजने में त्रुटि।'
+        text: err?.message || 'बैच डाइजेस्ट जांचने में त्रुटि।'
       });
     } finally {
       setSendingPush(false);

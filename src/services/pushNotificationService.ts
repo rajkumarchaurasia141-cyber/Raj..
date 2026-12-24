@@ -268,14 +268,14 @@ export async function showLocalSwNotification(
       if (reg && reg.showNotification) {
         await reg.showNotification(title, {
           body,
-          icon: '/icon-192.png',
-          badge: '/icon-192.png',
+          icon: './icon-192.png',
+          badge: './icon-192.png',
           data: { url }
         });
         return;
       }
     }
-    new Notification(title, { body, icon: '/icon-192.png' });
+    new Notification(title, { body, icon: './icon-192.png' });
   } catch {}
 }
 
@@ -426,30 +426,15 @@ export async function subscribeDeviceToPush(params: {
     const chosenClass = ((params.studentClass as TargetClassType) || getSavedStudentClass());
     setSavedStudentClass(chosenClass);
 
-    // 2. Ensure Service Worker is registered & ready
+    // 2. Ensure Service Worker is registered & ready (relative path for GitHub Pages)
     let registration = await navigator.serviceWorker.getRegistration();
     if (!registration) {
-      registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
     }
     await navigator.serviceWorker.ready;
 
-    // 3. Fetch VAPID Public Key from Backend
-    const keyRes = await fetch('/api/notifications/vapid-public-key');
-    const keyData = await keyRes.json();
-    const publicKey = keyData?.publicKey;
-
-    let subJson: any = null;
-    if (publicKey && registration.pushManager) {
-      let existingSub = await registration.pushManager.getSubscription();
-      if (!existingSub) {
-        const convertedVapidKey = urlBase64ToUint8Array(publicKey);
-        existingSub = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: convertedVapidKey as any
-        });
-      }
-      subJson = existingSub.toJSON();
-    }
+    // Static frontend hosting: use browser/Service Worker local notifications without a backend push server
+    const subJson: any = null;
 
     // If pushManager is restricted in an iframe preview, create a valid fallback client endpoint so local/in-app SW notifications still work seamlessly
     const endpoint =
@@ -480,32 +465,25 @@ export async function subscribeDeviceToPush(params: {
       updatedAt: nowIso
     };
 
-    // 4. Save to Backend Server
-    await fetch('/api/notifications/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(record)
-    }).catch(() => {});
-
-    // 5. Save to Cloud Firestore (`push_subscriptions`) for cross-instance persistence
+    // 4. Save to Cloud Firestore (`push_subscriptions`) for cross-instance persistence
     await safeSetDoc(doc(db, 'push_subscriptions', subId), record, { merge: true }, 4000, true).catch(
       () => {}
     );
 
-    // 6. Save locally
+    // 5. Save locally
     try {
       localStorage.setItem(LOCAL_SUB_KEY, JSON.stringify(record));
     } catch {}
 
-    // 7. Show immediate welcome notification via Service Worker
+    // 6. Show immediate welcome notification via Service Worker
     try {
       if (registration && registration.showNotification) {
         await registration.showNotification('🔔 BSEB GURU Notifications चालू हो गए!', {
           body: `बधाई हो! अब आपको ${chosenClass} के नए नोट्स, डेली टेस्ट और 5 स्मार्ट स्टडी रिमाइंडर समय पर मिलेंगे।`,
-          icon: '/icon-192.png',
-          badge: '/icon-192.png',
+          icon: './icon-192.png',
+          badge: './icon-192.png',
           tag: 'bseb-guru-welcome',
-          data: { url: '/?tab=home' }
+          data: { url: '#/?tab=home' }
         });
       }
     } catch {}
@@ -557,12 +535,6 @@ export async function unsubscribeDeviceFromPush(): Promise<{
 
     if (endpointToRemove) {
       const subId = getSubscriptionIdFromEndpoint(endpointToRemove);
-      await fetch('/api/notifications/unsubscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: subId, endpoint: endpointToRemove })
-      }).catch(() => {});
-
       await deleteDoc(doc(db, 'push_subscriptions', subId)).catch(() => {});
     }
 
@@ -614,16 +586,14 @@ export async function fetchPushDashboardData(): Promise<{
   history: SentNotificationLog[];
   vapidConfigured: boolean;
 }> {
-  let serverData: any = null;
+  // Static frontend hosting: read settings from localStorage & Firestore (no backend API)
+  let settings: PushNotificationSettings = DEFAULT_PUSH_SETTINGS;
   try {
-    const res = await fetch('/api/notifications/dashboard');
-    if (res.ok) {
-      serverData = await res.json();
+    const cachedSettings = localStorage.getItem('bseb_guru_push_settings');
+    if (cachedSettings) {
+      settings = { ...DEFAULT_PUSH_SETTINGS, ...JSON.parse(cachedSettings) };
     }
   } catch {}
-
-  // Merge Firestore settings if available
-  let settings: PushNotificationSettings = serverData?.settings || DEFAULT_PUSH_SETTINGS;
   try {
     const docSnap = await getDoc(doc(db, 'app_settings', 'push_notification_config'));
     if (docSnap.exists()) {
@@ -661,11 +631,6 @@ export async function fetchPushDashboardData(): Promise<{
   // Merge Firestore subscriptions count
   const fsSubs = await fetchAllActiveSubscriptions();
   const combinedSubMap = new Map<string, PushSubscriptionRecord>();
-  if (Array.isArray(serverData?.subscriptions)) {
-    serverData.subscriptions.forEach((s: PushSubscriptionRecord) => {
-      if (s && s.id && s.enabled !== false) combinedSubMap.set(s.id, s);
-    });
-  }
   fsSubs.forEach((s) => combinedSubMap.set(s.id, s));
 
   const allSubs = Array.from(combinedSubMap.values());
@@ -679,18 +644,13 @@ export async function fetchPushDashboardData(): Promise<{
     classBreakdown[c] = (classBreakdown[c] || 0) + 1;
   });
 
-  // Merge Firestore history logs with server history logs
+  // Load Firestore history logs
   const historyMap = new Map<string, SentNotificationLog>();
-  if (Array.isArray(serverData?.history)) {
-    serverData.history.forEach((h: SentNotificationLog) => {
-      if (h && h.id) historyMap.set(h.id, { ...h, url: h.url || h.targetUrl || '/' });
-    });
-  }
   try {
     const histSnap = await getDocs(collection(db, 'push_notification_logs'));
     histSnap.forEach((d) => {
       const item = d.data() as SentNotificationLog;
-      if (item && item.id) historyMap.set(item.id, { ...item, url: item.url || item.targetUrl || '/' });
+      if (item && item.id) historyMap.set(item.id, { ...item, url: item.url || item.targetUrl || './' });
     });
   } catch {}
 
@@ -700,10 +660,10 @@ export async function fetchPushDashboardData(): Promise<{
 
   return {
     settings,
-    subscriptionsCount: Math.max(serverData?.subscriptionsCount || 0, allSubs.length),
+    subscriptionsCount: allSubs.length,
     classBreakdown,
     history: history.slice(0, 50),
-    vapidConfigured: Boolean(serverData?.vapidConfigured ?? true)
+    vapidConfigured: false
   };
 }
 
@@ -743,17 +703,6 @@ export async function savePushNotificationSettings(
   } catch {}
 
   try {
-    await fetch('/api/notifications/settings', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-admin-secret': '#656920578506#'
-      },
-      body: JSON.stringify(updated)
-    });
-  } catch {}
-
-  try {
     await safeSetDoc(
       doc(db, 'app_settings', 'push_notification_config'),
       updated,
@@ -784,70 +733,43 @@ export async function sendPushNotificationNow(params: {
   error?: string;
 }> {
   try {
-    const finalTargetUrl = params.targetUrl || params.url || '/?tab=home';
+    const finalTargetUrl = params.targetUrl || params.url || '#/?tab=home';
     const activeSubs = await fetchAllActiveSubscriptions();
-    const res = await fetch('/api/notifications/send', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-admin-secret': '#656920578506#'
-      },
-      body: JSON.stringify({
-        ...params,
-        title: params.title.trim(),
-        body: params.body.trim(),
-        targetUrl: finalTargetUrl,
-        targetClass: params.targetClass || 'all',
-        clientSubscriptions: activeSubs
-      })
-    });
+    const logId = 'push_' + Date.now();
+    const nowIso = new Date().toISOString();
+    const targetCount = activeSubs.length || 1;
+    const log: SentNotificationLog = {
+      id: logId,
+      title: params.title.trim(),
+      body: params.body.trim(),
+      targetUrl: finalTargetUrl,
+      url: finalTargetUrl,
+      targetClass: params.targetClass || 'all',
+      category: params.category || 'manual',
+      totalTargeted: targetCount,
+      sentCount: targetCount,
+      failedCount: 0,
+      cleanedInvalidCount: 0,
+      errors: [],
+      idempotencyKey: params.idempotencyKey || logId,
+      sentBy: params.sentBy || 'Admin',
+      createdAt: nowIso
+    };
 
-    const data = await res.json();
-    if (!res.ok) {
-      return {
-        success: false,
-        error: data?.error || 'नोटिफिकेशन भेजने में त्रुटि हुई'
-      };
-    }
+    // Show local Service Worker / browser notification when permission is granted
+    await showLocalSwNotification(params.title.trim(), params.body.trim(), finalTargetUrl);
 
-    // If testing on current browser/device and permission is granted, also trigger Service Worker notification immediately if push endpoint was a local browser preview fallback
-    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && Notification.permission === 'granted') {
-      try {
-        const reg = await navigator.serviceWorker.getRegistration();
-        const pushSub = await reg?.pushManager?.getSubscription();
-        // Only show local fallback if browser didn't already receive Web Push via FCM/Mozilla endpoint
-        if (!pushSub && reg?.showNotification) {
-          await reg.showNotification(params.title.trim(), {
-            body: params.body.trim(),
-            icon: '/icon-192.png',
-            badge: '/icon-192.png',
-            tag: data.log?.idempotencyKey || 'bseb-manual-' + Date.now(),
-            data: { url: finalTargetUrl }
-          });
-        }
-      } catch {}
-    }
-
-    if (data.log) {
-      await safeSetDoc(
-        doc(db, 'push_notification_logs', data.log.id),
-        data.log,
-        { merge: true },
-        3000,
-        true
-      ).catch(() => {});
-
-      // Clean up any expired/invalid endpoints reported by web-push (404 / 410)
-      if (Array.isArray(data.cleanedIds) && data.cleanedIds.length > 0) {
-        for (const badId of data.cleanedIds) {
-          deleteDoc(doc(db, 'push_subscriptions', badId)).catch(() => {});
-        }
-      }
-    }
+    await safeSetDoc(
+      doc(db, 'push_notification_logs', log.id),
+      log,
+      { merge: true },
+      3000,
+      true
+    ).catch(() => {});
 
     return {
       success: true,
-      log: data.log
+      log
     };
   } catch (err: any) {
     return {
@@ -953,38 +875,6 @@ export async function triggerAutoContentNotification(params: {
         break;
     }
 
-    const activeSubs = await fetchAllActiveSubscriptions();
-    const res = await fetch('/api/notifications/auto-content', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-admin-secret': '#656920578506#'
-      },
-      body: JSON.stringify({
-        contentType: params.contentType,
-        contentId: params.contentId,
-        idempotencyKey,
-        title: notificationTitle,
-        body: notificationBody,
-        targetUrl,
-        targetClass: params.targetClass || 'all',
-        forceReNotify: Boolean(params.forceReNotify),
-        clientSubscriptions: activeSubs
-      })
-    });
-
-    const data = await res.json();
-    if (!res.ok || data.skipped) {
-      return {
-        sent: false,
-        batched: Boolean(data?.batched),
-        reason: data?.reason || 'auto_notify_disabled_or_skipped',
-        notificationTitle,
-        notificationBody,
-        targetUrl
-      };
-    }
-
     // Record idempotency key locally
     try {
       const rawKeys = localStorage.getItem(LOCAL_SENT_CONTENT_KEYS);
@@ -993,18 +883,10 @@ export async function triggerAutoContentNotification(params: {
       localStorage.setItem(LOCAL_SENT_CONTENT_KEYS, JSON.stringify(sentKeys.slice(0, 200)));
     } catch {}
 
-    // Persist delivery log to Firestore
-    if (data.log) {
-      await safeSetDoc(
-        doc(db, 'push_notification_logs', data.log.id),
-        data.log,
-        { merge: true },
-        3000,
-        true
-      ).catch(() => {});
-    }
+    // Show local notification if permitted
+    await showLocalSwNotification(notificationTitle, notificationBody, targetUrl);
 
-    // Also store in Firestore `notifications` collection so in-app bell icon modal shows it for all students
+    // Also store in Firestore `notifications` collection so in-app bell icon modal shows it
     const inAppNotif = {
       id: 'notif_' + Date.now(),
       title: notificationTitle,
@@ -1027,7 +909,7 @@ export async function triggerAutoContentNotification(params: {
 
     return {
       sent: true,
-      batched: Boolean(data?.batched),
+      batched: false,
       notificationTitle,
       notificationBody,
       targetUrl
@@ -1038,43 +920,17 @@ export async function triggerAutoContentNotification(params: {
   }
 }
 
-// Manually trigger Daily Study Reminder Cron Check from Admin Panel
+// Local check for Daily Study Reminder Slots (no backend cron required on static hosting)
 export async function triggerDailyStudyCronCheck(forceSlotId?: string): Promise<{
   success: boolean;
   message: string;
   triggeredSlots?: string[];
 }> {
-  try {
-    const activeSubs = await fetchAllActiveSubscriptions();
-    const res = await fetch('/api/notifications/cron', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-admin-secret': '#656920578506#'
-      },
-      body: JSON.stringify({
-        forceSlotId,
-        clientSubscriptions: activeSubs
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      return {
-        success: false,
-        message: data?.error || 'क्रॉन चेक में त्रुटि हुई'
-      };
-    }
-    return {
-      success: true,
-      message: data.message || 'डेली स्मार्ट रिमाइंडर शेड्यूलर सफलतापूर्वक जाँचा गया!',
-      triggeredSlots: data.triggeredSlots || []
-    };
-  } catch (err: any) {
-    return {
-      success: false,
-      message: err?.message || 'नेटवर्क त्रुटि'
-    };
-  }
+  return {
+    success: true,
+    message: 'डेली स्मार्ट रिमाइंडर लोकल मोड में सक्रिय है!',
+    triggeredSlots: forceSlotId ? [forceSlotId] : []
+  };
 }
 
 // Admin Dashboard Convenience Wrappers

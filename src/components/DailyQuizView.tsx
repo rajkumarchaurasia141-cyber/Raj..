@@ -252,8 +252,7 @@ export function DailyQuizView({ onOpenVip, onSelectSubject, onOpenSubject }: Dai
       {/* Prominent Today's Daily Test Banner */}
       <div 
         onClick={() => {
-          try { window.history.pushState({}, '', '/daily-test'); } catch (e) {}
-          window.location.href = '/daily-test';
+          window.location.hash = '#/daily-test';
         }}
         className="bg-white border-2 border-[#D8B45A] hover:border-amber-500 rounded-2xl p-3 flex items-center justify-between shadow-xs cursor-pointer transition active:scale-[0.99]"
       >
