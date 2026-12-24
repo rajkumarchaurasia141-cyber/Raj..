@@ -13,6 +13,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { speakHindiText, stopHindiSpeech } from '../utils/speechHelper';
+import { playPageFlipSound } from '../utils/pageFlipSound';
 import {
   getMathChapterExercises,
   cleanMathAndMarkdownText,
@@ -125,6 +126,13 @@ export const ChapterContentRenderer: React.FC<ChapterContentRendererProps> = ({
   const [currentPage, setCurrentPage] = useState<number>(0);
   const [flipDirection, setFlipDirection] = useState<'next' | 'prev' | null>(null);
   const [flipAnimKey, setFlipAnimKey] = useState<number>(0);
+  const [flipSoundEnabled, setFlipSoundEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('vidya_page_flip_sound') !== 'off';
+    } catch {
+      return true;
+    }
+  });
 
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -133,6 +141,19 @@ export const ChapterContentRenderer: React.FC<ChapterContentRendererProps> = ({
     try {
       localStorage.setItem('vidya_notes_view_mode', mode);
     } catch {}
+  };
+
+  const handleToggleFlipSound = () => {
+    setFlipSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('vidya_page_flip_sound', next ? 'on' : 'off');
+      } catch {}
+      if (next) {
+        playPageFlipSound('next');
+      }
+      return next;
+    });
   };
 
   // Reset exercise & MCQ selections when switching chapters
@@ -965,11 +986,15 @@ export const ChapterContentRenderer: React.FC<ChapterContentRendererProps> = ({
     (nextIdx: number, dir?: 'next' | 'prev') => {
       const clamped = Math.max(0, Math.min(totalPages - 1, nextIdx));
       if (clamped === safePageIndex) return;
-      setFlipDirection(dir || (clamped > safePageIndex ? 'next' : 'prev'));
+      const resolvedDir: 'next' | 'prev' = dir || (clamped > safePageIndex ? 'next' : 'prev');
+      if (flipSoundEnabled) {
+        playPageFlipSound(resolvedDir);
+      }
+      setFlipDirection(resolvedDir);
       setFlipAnimKey((k) => k + 1);
       setCurrentPage(clamped);
     },
-    [safePageIndex, totalPages]
+    [safePageIndex, totalPages, flipSoundEnabled]
   );
 
   // Keyboard arrow navigation in Flipbook mode
@@ -1157,8 +1182,33 @@ export const ChapterContentRenderer: React.FC<ChapterContentRendererProps> = ({
           </button>
         </div>
 
-        {/* Right: Audio Read-Aloud + Print / Save A4 PDF */}
-        <div className="flex items-center gap-1.5">
+        {/* Right: Flip Sound + Audio Read-Aloud + Print / Save A4 PDF */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {viewMode === 'flipbook' && (
+            <button
+              type="button"
+              onClick={handleToggleFlipSound}
+              className={`px-2.5 py-1 text-[11px] font-semibold border flex items-center gap-1 cursor-pointer transition-colors ${
+                flipSoundEnabled
+                  ? 'bg-white text-gray-900 border-gray-800 hover:bg-gray-100'
+                  : 'bg-white text-gray-500 border-gray-300 hover:bg-gray-100'
+              }`}
+              title={flipSoundEnabled ? 'Mute Page-Flip Sound' : 'Enable Page-Flip Sound'}
+            >
+              {flipSoundEnabled ? (
+                <>
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>पेज साउंड</span>
+                </>
+              ) : (
+                <>
+                  <VolumeX className="w-3.5 h-3.5" />
+                  <span>म्यूट</span>
+                </>
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleReadAloud}
