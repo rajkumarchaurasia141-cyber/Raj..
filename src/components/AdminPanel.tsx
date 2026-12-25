@@ -48,7 +48,8 @@ import { AdminPyqManager } from './AdminPyqManager';
 import { AdminCrashCourseManager } from './AdminCrashCourseManager';
 import { AdminNewCrashCourseRecords } from './AdminNewCrashCourseRecords';
 import { AdminDailyTestPage } from './AdminDailyTestPage';
-import { Radio, Calendar, Bell, Layout, Smartphone, Eye, Zap, Download } from 'lucide-react';
+import { AdminAdxManager } from './AdminAdxManager';
+import { Radio, Calendar, Bell, Layout, Smartphone, Eye, Zap, Download, Megaphone } from 'lucide-react';
 import { calculateVipExpiry } from '../utils/vipHelper';
 import { subscribeToAppDownloads } from '../services/downloadTracker';
 
@@ -62,7 +63,7 @@ const PRESET_SUBJECTS = [
 
 export function AdminPanel({ onBack }: any) {
   const { refreshData } = useData();
-  const [activeTab, setActiveTab] = useState<'requests' | 'daily_test' | 'daily_quizzes' | 'crash_course_records' | 'students' | 'vip' | 'content' | 'pdf_notes' | 'live_classes' | 'live_attendance' | 'routine' | 'quotes' | 'notifications' | 'settings' | 'banners' | 'admins' | 'apk' | 'sync' | 'master' | 'courses' | 'ai_studio' | 'cartoon_studio' | 'pyq_manager' | 'crash_course'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'daily_test' | 'daily_quizzes' | 'crash_course_records' | 'students' | 'vip' | 'content' | 'pdf_notes' | 'live_classes' | 'live_attendance' | 'routine' | 'quotes' | 'notifications' | 'settings' | 'adx' | 'banners' | 'admins' | 'apk' | 'sync' | 'master' | 'courses' | 'ai_studio' | 'cartoon_studio' | 'pyq_manager' | 'crash_course'>('requests');
   const [pendingRequestsCount, setPendingRequestsCount] = useState<number>(0);
   const [pendingCrashCourseCount, setPendingCrashCourseCount] = useState<number>(0);
   const [totalAppDownloads, setTotalAppDownloads] = useState<number>(0);
@@ -739,6 +740,14 @@ export function AdminPanel({ onBack }: any) {
             <Settings className="w-4 h-4 text-amber-400" /> ⚙️ ऐप सेटिंग्स & मूल्य
           </button>
           <button 
+            onClick={() => setActiveTab('adx')} 
+            className={`pb-3 px-4 font-bold text-sm flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === 'adx' ? 'border-b-2 border-amber-500 text-amber-500' : 'text-stone-400 hover:text-stone-200'
+            }`}
+          >
+            <Megaphone className="w-4 h-4 text-amber-400" /> 📢 AdX Ads
+          </button>
+          <button 
             onClick={() => setActiveTab('admins')} 
             className={`pb-3 px-4 font-bold text-sm flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'admins' ? 'border-b-2 border-amber-500 text-amber-500' : 'text-stone-400 hover:text-stone-200'
@@ -867,6 +876,13 @@ export function AdminPanel({ onBack }: any) {
         {activeTab === 'settings' && (
           <div className="relative z-10">
             <AdminSettingsManager />
+          </div>
+        )}
+
+        {/* AdX Ads Tab */}
+        {activeTab === 'adx' && (
+          <div className="relative z-10">
+            <AdminAdxManager />
           </div>
         )}
 

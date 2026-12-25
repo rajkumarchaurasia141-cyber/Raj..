@@ -33,6 +33,8 @@ import { AdminDailyTestPage } from './components/AdminDailyTestPage';
 import { StudentDailyTestPage } from './components/StudentDailyTestPage';
 import { ClassSelector, SelectedClass } from './components/ClassSelector';
 import { Class9EmptyView } from './components/Class9EmptyView';
+import { AdxBottomBanner } from './components/AdxBottomBanner';
+import { AdxInterstitialManager } from './components/AdxInterstitialManager';
 import { recordAppDownload, syncUserIdentityWithDownload } from './services/downloadTracker';
 
 // Password check logic function as requested
@@ -705,6 +707,8 @@ function MainApp() {
         )}
 
         <InstallAppBanner />
+        <AdxBottomBanner activeTab={activeTab} />
+        <AdxInterstitialManager activeTab={activeTab} />
       </div>
     </div>
   );
