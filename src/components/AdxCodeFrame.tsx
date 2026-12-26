@@ -3,15 +3,16 @@ import React, { useMemo } from 'react';
 interface AdxCodeFrameProps {
   htmlCode: string;
   height: number;
+  width?: number;
   title: string;
   className?: string;
 }
 
 /**
- * Renders a pasted AdX / HTML / <script> ad snippet inside a clean isolated iframe
- * so third-party scripts never interfere with React rendering or app styling.
+ * Renders a pasted AdX / HTML / <script> ad snippet inside an isolated sandboxed iframe
+ * so third-party scripts never interfere with React rendering, host storage, or app styling.
  */
-export function AdxCodeFrame({ htmlCode, height, title, className = '' }: AdxCodeFrameProps) {
+export function AdxCodeFrame({ htmlCode, height, width, title, className = '' }: AdxCodeFrameProps) {
   const srcDoc = useMemo(() => {
     return `<!DOCTYPE html>
 <html lang="en">
@@ -41,9 +42,13 @@ export function AdxCodeFrame({ htmlCode, height, title, className = '' }: AdxCod
     <iframe
       title={title}
       srcDoc={srcDoc}
-      style={{ height: `${height}px` }}
-      className={`w-full border-0 overflow-hidden bg-transparent ${className}`}
-      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+      style={{
+        height: `${height}px`,
+        width: width ? `${width}px` : '100%',
+        maxWidth: '100%',
+      }}
+      className={`border-0 overflow-hidden bg-transparent block ${width ? '' : 'w-full'} ${className}`}
+      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
       loading="lazy"
     />
   );

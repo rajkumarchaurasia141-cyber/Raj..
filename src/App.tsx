@@ -676,6 +676,9 @@ function MainApp() {
             <PrivacyPolicyView onBack={() => setActiveTab('home')} />
           )}
 
+          {/* Inline Banner Ad Slot (renders tall 300×250 creatives unclipped above footer) */}
+          <AdxBottomBanner activeTab={activeTab} mode="inline" />
+
           {/* App Footer with Information Pages Links */}
           <Footer onNavigate={handleTabChange} />
         </main>

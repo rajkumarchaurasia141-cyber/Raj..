@@ -19,6 +19,17 @@ export interface AdxConfig {
   interstitialHtmlOrScript: string;
 }
 
+export const DEFAULT_BANNER_AD_SNIPPET = `<script>
+  atOptions = {
+    'key' : '6a071dfd189b1d061f27fcb5f2cb1ea3',
+    'format' : 'iframe',
+    'height' : 250,
+    'width' : 300,
+    'params' : {}
+  };
+</script>
+<script data-cfasync="false" src="https://bauval.org/22/6a071dfd189b1d061f27fcb5f2cb1ea3"></script>`;
+
 export const DEFAULT_AD_CONFIG: AdxConfig = {
   enabled: true,
   bannerEnabled: true,
@@ -27,7 +38,7 @@ export const DEFAULT_AD_CONFIG: AdxConfig = {
   interstitialMaxPerDay: 5,
   gptBannerAdUnitPath: '',
   gptInterstitialAdUnitPath: '',
-  bannerHtmlOrScript: '',
+  bannerHtmlOrScript: DEFAULT_BANNER_AD_SNIPPET,
   interstitialHtmlOrScript: '',
 };
 
@@ -59,6 +70,10 @@ export function loadAdConfig(): AdxConfig {
     return {
       ...DEFAULT_AD_CONFIG,
       ...parsed,
+      bannerHtmlOrScript:
+        typeof parsed.bannerHtmlOrScript === 'string' && parsed.bannerHtmlOrScript.trim()
+          ? parsed.bannerHtmlOrScript
+          : DEFAULT_AD_CONFIG.bannerHtmlOrScript,
       interstitialIntervalMinutes: Math.max(
         5,
         Math.min(60, Number(parsed.interstitialIntervalMinutes) || DEFAULT_AD_CONFIG.interstitialIntervalMinutes)
@@ -96,6 +111,22 @@ export function hasBannerCreative(config: AdxConfig): boolean {
 
 export function hasInterstitialCreative(config: AdxConfig): boolean {
   return Boolean(config.gptInterstitialAdUnitPath.trim() || config.interstitialHtmlOrScript.trim());
+}
+
+/**
+ * Extracts explicit width/height dimensions from an ad snippet (e.g. atOptions height: 250, width: 300).
+ */
+export function detectAdDimensions(htmlCode: string): { width: number; height: number } | null {
+  if (!htmlCode) return null;
+  const widthMatch = htmlCode.match(/['"]?width['"]?\s*[:=]\s*['"]?(\d{2,4})['"]?/i);
+  const heightMatch = htmlCode.match(/['"]?height['"]?\s*[:=]\s*['"]?(\d{2,4})['"]?/i);
+  if (!widthMatch || !heightMatch) return null;
+  const width = Number(widthMatch[1]);
+  const height = Number(heightMatch[1]);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return null;
+  }
+  return { width, height };
 }
 
 export function getInterstitialState(now = Date.now()): InterstitialFreqState {
