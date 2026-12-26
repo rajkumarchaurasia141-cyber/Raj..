@@ -437,9 +437,9 @@ function MainApp() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#FFF4D6] print:bg-white flex flex-col selection:bg-[#D8B45A]/30 overflow-x-hidden text-[#222222]">
+    <div className="min-h-screen w-full app-vibrant-canvas print:bg-white flex flex-col selection:bg-indigo-500/20 overflow-x-hidden text-slate-900">
       {/* Edge-to-Edge Full-Width Responsive App Container */}
-      <div className="w-full bg-[#FFF4D6] print:bg-white min-h-screen flex flex-col relative overflow-x-hidden">
+      <div className="w-full min-h-screen flex flex-col relative overflow-x-hidden print:bg-white">
         {/* Top Header Bar with Hamburger Menu & Notifications */}
         <MobileTopBar
           onOpenDrawer={() => setShowDrawer(true)}

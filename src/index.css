@@ -7,8 +7,9 @@
     margin: 0;
     padding: 0;
     overflow-x: hidden;
-    background-color: #FFF4D6;
-    color: #222222;
+    background: linear-gradient(150deg, #FFFBF2 0%, #F2F7FF 48%, #FFF4EC 100%);
+    background-attachment: fixed;
+    color: #1E293B;
     font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
@@ -18,6 +19,16 @@
   }
 }
 
+/* ===== Vibrant Coaching Canvas ===== */
+.app-vibrant-canvas {
+  background:
+    radial-gradient(ellipse 80% 45% at 15% 0%, rgba(255, 224, 178, 0.36) 0%, transparent 65%),
+    radial-gradient(ellipse 75% 45% at 85% 6%, rgba(186, 230, 253, 0.42) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(254, 215, 200, 0.28) 0%, transparent 70%),
+    linear-gradient(155deg, #FFFBF2 0%, #F0F7FF 52%, #FFF3EB 100%);
+}
+
+/* ===== Motion Keyframes (Compositor-only: transform & opacity) ===== */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -28,12 +39,101 @@
   to { transform: translateX(0); }
 }
 
+@keyframes cardRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vipShimmer {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  55%, 100% {
+    transform: translateX(230%) skewX(-18deg);
+  }
+}
+
+@keyframes sparklePulse {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.16) rotate(8deg);
+    opacity: 1;
+  }
+}
+
 .animate-fade-in {
-  animation: fadeIn 0.2s ease-out forwards;
+  animation: fadeIn 0.22s ease-out forwards;
 }
 
 .animate-slide-in {
-  animation: slideIn 0.25s ease-out forwards;
+  animation: slideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-card-rise {
+  animation: cardRiseIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-sparkle-pulse {
+  animation: sparklePulse 2.4s ease-in-out infinite;
+}
+
+/* Stagger helpers */
+.stagger-1 { animation-delay: 40ms; }
+.stagger-2 { animation-delay: 90ms; }
+.stagger-3 { animation-delay: 140ms; }
+.stagger-4 { animation-delay: 190ms; }
+.stagger-5 { animation-delay: 240ms; }
+.stagger-6 { animation-delay: 290ms; }
+.stagger-7 { animation-delay: 340ms; }
+.stagger-8 { animation-delay: 390ms; }
+
+/* Gentle VIP Shimmer Badge */
+.vip-shimmer-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.vip-shimmer-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.58) 50%,
+    transparent 100%
+  );
+  animation: vipShimmer 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+/* Tactile coaching card interaction */
+.coaching-card {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+@media (hover: hover) {
+  .coaching-card:hover {
+    transform: translateY(-3px);
+  }
+}
+
+.coaching-card:active {
+  transform: scale(0.97);
 }
 
 /* Hide scrollbars for clean mobile app feel */
@@ -116,12 +216,25 @@
   pointer-events: none;
 }
 
+/* ===== Reduced Motion Accessibility ===== */
 @media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-in,
+  .animate-card-rise,
+  .animate-sparkle-pulse,
   .flip-anim-next,
-  .flip-anim-prev {
+  .flip-anim-prev,
+  .vip-shimmer-btn::after {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;
+  }
+
+  .coaching-card,
+  .coaching-card:hover,
+  .coaching-card:active {
+    transition: none !important;
+    transform: none !important;
   }
 }
 
@@ -133,8 +246,10 @@
 
 @media print {
   html,
-  body {
+  body,
+  .app-vibrant-canvas {
     background: #ffffff !important;
+    background-image: none !important;
     color: #111827 !important;
     overflow: visible !important;
     height: auto !important;
@@ -143,9 +258,21 @@
     print-color-adjust: economy;
   }
 
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .vip-shimmer-btn::after {
+    display: none !important;
+  }
+
   main,
   #root {
     background: #ffffff !important;
+    background-image: none !important;
     overflow: visible !important;
     height: auto !important;
     padding: 0 !important;
