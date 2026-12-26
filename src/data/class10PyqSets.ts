@@ -1,19 +1,11 @@
 import { defaultSubjectsData } from './defaultCurriculum';
 import { ENGLISH_CHAPTER_QUESTION_BANKS, ENGLISH_ALL_CHAPTERS_LIST } from './englishCrashCourseQuestions';
 import { cleanMathAndMarkdownText } from './mathNcertExercisesData';
+import { HINDI_VYAKARAN_MCQS, SANSKRIT_VYAKARAN_MCQS, GrammarMcqEntry } from './pyqGrammarBanks';
 import { Chapter } from '../types';
 
-export type PyqSubjectId =
-  | 'hindi'
-  | 'sanskrit'
-  | 'math'
-  | 'physics'
-  | 'chemistry'
-  | 'biology'
-  | 'history'
-  | 'geography'
-  | 'civics_economics'
-  | 'english';
+export type PyqSubjectId = 'hindi' | 'english' | 'sanskrit' | 'math' | 'sst';
+export type PyqQuestionCategory = 'grammar' | 'book' | 'topic';
 
 export interface PyqSubjectMeta {
   id: PyqSubjectId;
@@ -21,6 +13,7 @@ export interface PyqSubjectMeta {
   nameHindi: string;
   shortLabel: string;
   description: string;
+  hasGrammarSplit: boolean;
 }
 
 export interface PyqObjectiveItem {
@@ -30,6 +23,7 @@ export interface PyqObjectiveItem {
   correctAnswer: number;
   explanation: string;
   chapterLabel: string;
+  category: PyqQuestionCategory;
 }
 
 export interface PyqSubjectiveItem {
@@ -49,11 +43,14 @@ export interface PyqSetMeta {
   setNo: number; // 1..10
   setLabel: string; // "Set 01"
   title: string;
-  tag: '2027 Most Important • 2018–2026 PYQ Pattern';
+  tag: '2027 Target • 2018–2026 PYQ Pattern';
   sourceType: 'PYQ Pattern Set';
   durationMinutes: number;
   objectiveCount: number;
   subjectiveCount: number;
+  hasGrammarSplit: boolean;
+  grammarCount: number;
+  bookCount: number;
 }
 
 export interface PyqSetItem extends PyqSetMeta {
@@ -61,24 +58,57 @@ export interface PyqSetItem extends PyqSetMeta {
   subjectives: PyqSubjectiveItem[];
 }
 
-export const PYQ_TAG_LABEL = '2027 Most Important • 2018–2026 PYQ Pattern' as const;
-export const OBJECTIVES_PER_SET = 100;
+export const PYQ_TAG_LABEL = '2027 Target • 2018–2026 PYQ Pattern' as const;
+export const TOTAL_PYQ_SETS = 50; // 5 Subjects × 10 Sets
+export const OBJECTIVES_PER_SET = 50;
+export const GRAMMAR_PER_LANG_SET = 25;
+export const BOOK_PER_LANG_SET = 25;
 export const SUBJECTIVES_SHORT_PER_SET = 5; // 2-mark questions
 export const SUBJECTIVES_LONG_PER_SET = 3; // 5-mark questions
-export const SUBJECTIVES_TOTAL_PER_SET = SUBJECTIVES_SHORT_PER_SET + SUBJECTIVES_LONG_PER_SET; // 8 (within 5–10)
-export const QUIZ_DURATION_MINUTES = 60;
+export const SUBJECTIVES_TOTAL_PER_SET = SUBJECTIVES_SHORT_PER_SET + SUBJECTIVES_LONG_PER_SET; // 8 (5–10 range)
+export const QUIZ_DURATION_MINUTES = 40;
 
 export const PYQ_SUBJECTS: PyqSubjectMeta[] = [
-  { id: 'hindi', name: 'Hindi', nameHindi: 'हिन्दी', shortLabel: 'हिन्दी', description: 'गोधूलि (गद्य/काव्य) व वर्णिका' },
-  { id: 'sanskrit', name: 'Sanskrit', nameHindi: 'संस्कृत', shortLabel: 'संस्कृत', description: 'पीयूषम् भाग-2 व व्याकरण' },
-  { id: 'math', name: 'Mathematics', nameHindi: 'गणित', shortLabel: 'गणित', description: 'अध्याय 1–15 संपूर्ण अभ्यास' },
-  { id: 'physics', name: 'Physics', nameHindi: 'भौतिक विज्ञान', shortLabel: 'Physics', description: 'प्रकाश, मानव नेत्र, विद्युत, ऊर्जा' },
-  { id: 'chemistry', name: 'Chemistry', nameHindi: 'रसायन विज्ञान', shortLabel: 'Chemistry', description: 'अभिक्रिया, अम्ल-क्षार, धातु, कार्बन' },
-  { id: 'biology', name: 'Biology', nameHindi: 'जीव विज्ञान', shortLabel: 'Biology', description: 'जैव प्रक्रम, जनन, आनुवंशिकता, पर्यावरण' },
-  { id: 'history', name: 'History', nameHindi: 'इतिहास', shortLabel: 'इतिहास', description: 'इतिहास की दुनिया भाग-2' },
-  { id: 'geography', name: 'Geography', nameHindi: 'भूगोल', shortLabel: 'भूगोल', description: 'भारत: संसाधन एवं उपयोग' },
-  { id: 'civics_economics', name: 'Civics & Economics', nameHindi: 'राजनीति / अर्थशास्त्र', shortLabel: 'Civics/Eco', description: 'लोकतांत्रिक राजनीति व अर्थव्यवस्था' },
-  { id: 'english', name: 'English', nameHindi: 'English', shortLabel: 'English', description: 'Panorama Prose, Poetry & Grammar' },
+  {
+    id: 'hindi',
+    name: 'Hindi',
+    nameHindi: 'हिन्दी',
+    shortLabel: 'हिन्दी',
+    description: '25 व्याकरण + 25 गोधूलि/वर्णिका',
+    hasGrammarSplit: true,
+  },
+  {
+    id: 'english',
+    name: 'English',
+    nameHindi: 'English',
+    shortLabel: 'English',
+    description: '25 Grammar + 25 Panorama Book',
+    hasGrammarSplit: true,
+  },
+  {
+    id: 'sanskrit',
+    name: 'Sanskrit',
+    nameHindi: 'संस्कृत',
+    shortLabel: 'संस्कृत',
+    description: '25 व्याकरण + 25 पीयूषम् भाग-2',
+    hasGrammarSplit: true,
+  },
+  {
+    id: 'math',
+    name: 'Mathematics',
+    nameHindi: 'गणित',
+    shortLabel: 'गणित',
+    description: 'अध्याय 1–15 संतुलित अभ्यास',
+    hasGrammarSplit: false,
+  },
+  {
+    id: 'sst',
+    name: 'Social Science (SST)',
+    nameHindi: 'सामाजिक विज्ञान (SST)',
+    shortLabel: 'SST',
+    description: 'इतिहास, भूगोल, राजनीति व अर्थशास्त्र',
+    hasGrammarSplit: false,
+  },
 ];
 
 // Curated Class 10th English 2-mark & 5-mark VVI Subjective bank
@@ -191,7 +221,24 @@ function extractKeyPoints(answer: string): string[] {
   return ['मुख्य परिभाषा व सटीक बिंदु लिखें।'];
 }
 
-function extractFromChapters(chapters: Chapter[], subjectId: PyqSubjectId): {
+function mapGrammarEntries(entries: GrammarMcqEntry[], prefix: string): PyqObjectiveItem[] {
+  return entries.map((g, idx) => ({
+    id: `${prefix}-gram-${idx}`,
+    question: g.question,
+    options: g.options,
+    correctAnswer: g.correctAnswer,
+    explanation: g.explanation,
+    chapterLabel: g.topic,
+    category: 'grammar',
+  }));
+}
+
+function extractFromChapters(
+  chapters: Chapter[],
+  subjectId: PyqSubjectId,
+  category: PyqQuestionCategory,
+  prefixLabel?: string
+): {
   mcqs: PyqObjectiveItem[];
   subjectives: PyqSubjectiveItem[];
 } {
@@ -199,7 +246,9 @@ function extractFromChapters(chapters: Chapter[], subjectId: PyqSubjectId): {
   const subjectives: PyqSubjectiveItem[] = [];
 
   chapters.forEach((ch) => {
-    const chLabel = ch.chapter_name_hindi || ch.chapter_name || `अध्याय ${ch.chapter_no}`;
+    const rawLabel = ch.chapter_name_hindi || ch.chapter_name || `अध्याय ${ch.chapter_no}`;
+    const chLabel = prefixLabel ? `${prefixLabel}: ${rawLabel}` : rawLabel;
+
     if (Array.isArray(ch.mcq)) {
       ch.mcq.forEach((raw: any, i: number) => {
         if (!raw || !raw.question || !Array.isArray(raw.options) || raw.options.length < 2) return;
@@ -219,12 +268,13 @@ function extractFromChapters(chapters: Chapter[], subjectId: PyqSubjectId): {
           : `सही विकल्प (${String.fromCharCode(65 + safeAns)}) ${opts[safeAns]} है।`;
 
         mcqs.push({
-          id: `${subjectId}-ch${ch.chapter_no}-m${i}`,
+          id: `${subjectId}-${prefixLabel || 'ch'}-${ch.chapter_no}-m${i}`,
           question: qText,
           options: opts,
           correctAnswer: safeAns,
           explanation: expText,
           chapterLabel: chLabel,
+          category,
         });
       });
     }
@@ -238,7 +288,7 @@ function extractFromChapters(chapters: Chapter[], subjectId: PyqSubjectId): {
         const isLong = typeStr.includes('दीर्घ') || aText.length > 260;
 
         subjectives.push({
-          id: `${subjectId}-ch${ch.chapter_no}-s${i}`,
+          id: `${subjectId}-${prefixLabel || 'ch'}-${ch.chapter_no}-s${i}`,
           marks: isLong ? 5 : 2,
           question: qText,
           modelAnswer: aText,
@@ -252,73 +302,54 @@ function extractFromChapters(chapters: Chapter[], subjectId: PyqSubjectId): {
   return { mcqs, subjectives };
 }
 
-// Cache extracted source pools per subject so switching sets is instantaneous
-const poolCache = new Map<
-  PyqSubjectId,
-  { mcqs: PyqObjectiveItem[]; subjectives: PyqSubjectiveItem[] }
->();
-
-function getSourcePoolForSubject(subjectId: PyqSubjectId): {
-  mcqs: PyqObjectiveItem[];
+interface SubjectPool {
+  grammarMcqs: PyqObjectiveItem[];
+  bookMcqs: PyqObjectiveItem[];
+  topicMcqs: PyqObjectiveItem[];
   subjectives: PyqSubjectiveItem[];
-} {
+}
+
+const poolCache = new Map<PyqSubjectId, SubjectPool>();
+
+function getSourcePoolForSubject(subjectId: PyqSubjectId): SubjectPool {
   const cached = poolCache.get(subjectId);
   if (cached) return cached;
 
-  const sci = defaultSubjectsData.science?.chapters || [];
-  let result: { mcqs: PyqObjectiveItem[]; subjectives: PyqSubjectiveItem[] };
+  let result: SubjectPool;
 
   switch (subjectId) {
-    case 'hindi':
-      result = extractFromChapters(defaultSubjectsData.hindi?.chapters || [], subjectId);
+    case 'hindi': {
+      const book = extractFromChapters(defaultSubjectsData.hindi?.chapters || [], 'hindi', 'book');
+      result = {
+        grammarMcqs: mapGrammarEntries(HINDI_VYAKARAN_MCQS, 'hindi'),
+        bookMcqs: book.mcqs,
+        topicMcqs: [],
+        subjectives: book.subjectives,
+      };
       break;
-    case 'sanskrit':
-      result = extractFromChapters(defaultSubjectsData.sanskrit?.chapters || [], subjectId);
+    }
+    case 'sanskrit': {
+      const book = extractFromChapters(defaultSubjectsData.sanskrit?.chapters || [], 'sanskrit', 'book');
+      result = {
+        grammarMcqs: mapGrammarEntries(SANSKRIT_VYAKARAN_MCQS, 'sanskrit'),
+        bookMcqs: book.mcqs,
+        topicMcqs: [],
+        subjectives: book.subjectives,
+      };
       break;
-    case 'math':
-      result = extractFromChapters(defaultSubjectsData.math?.chapters || [], subjectId);
-      break;
-    case 'chemistry':
-      result = extractFromChapters(
-        sci.filter((c) => c.chapter_no >= 1 && c.chapter_no <= 5),
-        subjectId
-      );
-      break;
-    case 'biology':
-      result = extractFromChapters(
-        sci.filter((c) => (c.chapter_no >= 6 && c.chapter_no <= 9) || c.chapter_no >= 15),
-        subjectId
-      );
-      break;
-    case 'physics':
-      result = extractFromChapters(
-        sci.filter((c) => c.chapter_no >= 10 && c.chapter_no <= 14),
-        subjectId
-      );
-      break;
-    case 'history':
-      result = extractFromChapters(defaultSubjectsData.history?.chapters || [], subjectId);
-      break;
-    case 'geography':
-      result = extractFromChapters(defaultSubjectsData.geography?.chapters || [], subjectId);
-      break;
-    case 'civics_economics':
-      result = extractFromChapters(
-        [
-          ...(defaultSubjectsData.political_science?.chapters || []),
-          ...(defaultSubjectsData.economics?.chapters || []),
-        ],
-        subjectId
-      );
-      break;
+    }
     case 'english': {
-      const mcqs: PyqObjectiveItem[] = [];
+      const grammarMcqs: PyqObjectiveItem[] = [];
+      const bookMcqs: PyqObjectiveItem[] = [];
+
       Object.entries(ENGLISH_CHAPTER_QUESTION_BANKS).forEach(([chKey, list]) => {
         const chNum = Number(chKey);
         const meta = ENGLISH_ALL_CHAPTERS_LIST.find((m) => m.no === chNum);
+        const isGrammar = meta?.category === 'grammar';
         const chLabel = meta ? meta.name : `Chapter ${chNum}`;
+
         list.forEach((raw, idx) => {
-          mcqs.push({
+          const item: PyqObjectiveItem = {
             id: `english-ch${chNum}-m${idx}`,
             question: raw.question,
             options: raw.options,
@@ -327,7 +358,13 @@ function getSourcePoolForSubject(subjectId: PyqSubjectId): {
               raw.explanation ||
               `Correct option is (${String.fromCharCode(65 + (raw.correctAnswer || 0))}).`,
             chapterLabel: chLabel,
-          });
+            category: isGrammar ? 'grammar' : 'book',
+          };
+          if (isGrammar) {
+            grammarMcqs.push(item);
+          } else {
+            bookMcqs.push(item);
+          }
         });
       });
 
@@ -340,7 +377,31 @@ function getSourcePoolForSubject(subjectId: PyqSubjectId): {
         chapterLabel: s.chapter,
       }));
 
-      result = { mcqs, subjectives };
+      result = { grammarMcqs, bookMcqs, topicMcqs: [], subjectives };
+      break;
+    }
+    case 'math': {
+      const mathPool = extractFromChapters(defaultSubjectsData.math?.chapters || [], 'math', 'topic');
+      result = {
+        grammarMcqs: [],
+        bookMcqs: [],
+        topicMcqs: mathPool.mcqs,
+        subjectives: mathPool.subjectives,
+      };
+      break;
+    }
+    case 'sst': {
+      const hist = extractFromChapters(defaultSubjectsData.history?.chapters || [], 'sst', 'topic', 'इतिहास');
+      const geo = extractFromChapters(defaultSubjectsData.geography?.chapters || [], 'sst', 'topic', 'भूगोल');
+      const civ = extractFromChapters(defaultSubjectsData.political_science?.chapters || [], 'sst', 'topic', 'राजनीति');
+      const eco = extractFromChapters(defaultSubjectsData.economics?.chapters || [], 'sst', 'topic', 'अर्थशास्त्र');
+
+      result = {
+        grammarMcqs: [],
+        bookMcqs: [],
+        topicMcqs: [...hist.mcqs, ...geo.mcqs, ...civ.mcqs, ...eco.mcqs],
+        subjectives: [...hist.subjectives, ...geo.subjectives, ...civ.subjectives, ...eco.subjectives],
+      };
       break;
     }
   }
@@ -350,8 +411,7 @@ function getSourcePoolForSubject(subjectId: PyqSubjectId): {
 }
 
 /**
- * Lightweight 100-Set index (10 Subjects × 10 Sets) so the Matrix renders
- * instantaneously with zero memory overhead.
+ * Lightweight 50-Set index (5 Subjects × 10 Sets = 50 Sets total).
  */
 export const CLASS10_PYQ_SET_INDEX: PyqSetMeta[] = PYQ_SUBJECTS.flatMap((subject) =>
   Array.from({ length: 10 }, (_, idx) => {
@@ -370,16 +430,20 @@ export const CLASS10_PYQ_SET_INDEX: PyqSetMeta[] = PYQ_SUBJECTS.flatMap((subject
       durationMinutes: QUIZ_DURATION_MINUTES,
       objectiveCount: OBJECTIVES_PER_SET,
       subjectiveCount: SUBJECTIVES_TOTAL_PER_SET,
+      hasGrammarSplit: subject.hasGrammarSplit,
+      grammarCount: subject.hasGrammarSplit ? GRAMMAR_PER_LANG_SET : 0,
+      bookCount: subject.hasGrammarSplit ? BOOK_PER_LANG_SET : 0,
     };
   })
 );
 
-// Memoized cache for full 100-MCQ + 8-Subjective sets generated on demand
 const builtSetCache = new Map<string, PyqSetItem>();
 
 /**
- * Returns a deterministic Bihar Board pattern set containing:
- * - 100 distinct Objective MCQs
+ * Returns a deterministic Bihar Board pattern set:
+ * - 50 Objective MCQs per set:
+ *   * Hindi, Sanskrit, English: EXACTLY 25 Grammar + 25 Book mixed cleanly inside the set
+ *   * Mathematics & SST: 50 balanced chapter/topic MCQs
  * - 8 Subjective VVI questions (5 × 2-Mark + 3 × 5-Mark)
  */
 export function getPyqSet(subjectId: PyqSubjectId, setNo: number): PyqSetItem {
@@ -395,33 +459,90 @@ export function getPyqSet(subjectId: PyqSubjectId, setNo: number): PyqSetItem {
   );
   const subject = PYQ_SUBJECTS[sIdx];
   const pool = getSourcePoolForSubject(subject.id);
+  const baseSeed = (sIdx + 1) * 1009 + safeSetNo * 37;
 
+  let selectedMcqs: PyqObjectiveItem[] = [];
+
+  if (subject.hasGrammarSplit) {
+    // 25 Grammar + 25 Book mixed cleanly
+    const shuffledGram = seededShuffle(pool.grammarMcqs, baseSeed + 11);
+    const shuffledBook = seededShuffle(pool.bookMcqs, baseSeed + 29);
+
+    const gram25: PyqObjectiveItem[] = [];
+    for (let i = 0; i < GRAMMAR_PER_LANG_SET; i++) {
+      const src = shuffledGram[i % Math.max(1, shuffledGram.length)];
+      if (src) gram25.push({ ...src, category: 'grammar' });
+    }
+
+    const book25: PyqObjectiveItem[] = [];
+    for (let i = 0; i < BOOK_PER_LANG_SET; i++) {
+      const src = shuffledBook[i % Math.max(1, shuffledBook.length)];
+      if (src) book25.push({ ...src, category: 'book' });
+    }
+
+    // Mix Grammar and Book smoothly inside the set
+    selectedMcqs = seededShuffle([...gram25, ...book25], baseSeed + 71).map((item, i) => ({
+      ...item,
+      id: `${cacheKey}-q${i + 1}`,
+    }));
+  } else if (subject.id === 'sst') {
+    // Balanced SST: draw evenly from History, Geography, Civics, Economics
+    const byBranch: Record<string, PyqObjectiveItem[]> = {
+      इतिहास: [],
+      भूगोल: [],
+      राजनीति: [],
+      अर्थशास्त्र: [],
+    };
+    pool.topicMcqs.forEach((m) => {
+      const key = Object.keys(byBranch).find((k) => m.chapterLabel.startsWith(k)) || 'इतिहास';
+      byBranch[key].push(m);
+    });
+    const picked: PyqObjectiveItem[] = [];
+    const quotas: Array<[string, number]> = [
+      ['इतिहास', 13],
+      ['भूगोल', 13],
+      ['राजनीति', 12],
+      ['अर्थशास्त्र', 12],
+    ];
+    quotas.forEach(([branch, count], bIdx) => {
+      const shuffled = seededShuffle(byBranch[branch], baseSeed + bIdx * 19);
+      for (let i = 0; i < count; i++) {
+        const src = shuffled[i % Math.max(1, shuffled.length)];
+        if (src) picked.push({ ...src, category: 'topic' });
+      }
+    });
+    selectedMcqs = seededShuffle(picked, baseSeed + 83)
+      .slice(0, OBJECTIVES_PER_SET)
+      .map((item, i) => ({
+        ...item,
+        id: `${cacheKey}-q${i + 1}`,
+      }));
+  } else {
+    // Mathematics: 50 chapter-balanced MCQs
+    const shuffled = seededShuffle(pool.topicMcqs, baseSeed);
+    for (let i = 0; i < OBJECTIVES_PER_SET; i++) {
+      const src = shuffled[i % Math.max(1, shuffled.length)];
+      if (src) {
+        selectedMcqs.push({
+          ...src,
+          category: 'topic',
+          id: `${cacheKey}-q${i + 1}`,
+        });
+      }
+    }
+  }
+
+  // Pick 5 two-mark + 3 five-mark Subjective questions (= 8 total per set)
   const shortPool = pool.subjectives.filter((s) => s.marks === 2);
   const longPool = pool.subjectives.filter((s) => s.marks === 5);
   const safeShortPool = shortPool.length > 0 ? shortPool : pool.subjectives;
   const safeLongPool = longPool.length > 0 ? longPool : pool.subjectives;
 
-  const baseSeed = (sIdx + 1) * 1009 + safeSetNo * 37;
-
-  // Pick 100 Objective MCQs (every subject pool has 180–1440 unique MCQs!)
-  const shuffledMcqs = seededShuffle(pool.mcqs, baseSeed);
-  const selectedMcqs: PyqObjectiveItem[] = [];
-  if (shuffledMcqs.length > 0) {
-    for (let i = 0; i < OBJECTIVES_PER_SET; i++) {
-      const src = shuffledMcqs[i % shuffledMcqs.length];
-      selectedMcqs.push({
-        ...src,
-        id: `${cacheKey}-q${i + 1}`,
-      });
-    }
-  }
-
-  // Pick 5 two-mark + 3 five-mark Subjective questions (= 8 total per set)
   const shuffledShort = seededShuffle(safeShortPool, baseSeed + 17);
   const pickedShort: PyqSubjectiveItem[] = [];
-  if (shuffledShort.length > 0) {
-    for (let i = 0; i < SUBJECTIVES_SHORT_PER_SET; i++) {
-      const src = shuffledShort[i % shuffledShort.length];
+  for (let i = 0; i < SUBJECTIVES_SHORT_PER_SET; i++) {
+    const src = shuffledShort[i % Math.max(1, shuffledShort.length)];
+    if (src) {
       pickedShort.push({
         ...src,
         marks: 2,
@@ -432,9 +553,9 @@ export function getPyqSet(subjectId: PyqSubjectId, setNo: number): PyqSetItem {
 
   const shuffledLong = seededShuffle(safeLongPool, baseSeed + 53);
   const pickedLong: PyqSubjectiveItem[] = [];
-  if (shuffledLong.length > 0) {
-    for (let i = 0; i < SUBJECTIVES_LONG_PER_SET; i++) {
-      const src = shuffledLong[i % shuffledLong.length];
+  for (let i = 0; i < SUBJECTIVES_LONG_PER_SET; i++) {
+    const src = shuffledLong[i % Math.max(1, shuffledLong.length)];
+    if (src) {
       pickedLong.push({
         ...src,
         marks: 5,
@@ -454,8 +575,11 @@ export function getPyqSet(subjectId: PyqSubjectId, setNo: number): PyqSetItem {
     tag: PYQ_TAG_LABEL,
     sourceType: 'PYQ Pattern Set',
     durationMinutes: QUIZ_DURATION_MINUTES,
-    objectiveCount: OBJECTIVES_PER_SET,
+    objectiveCount: selectedMcqs.length,
     subjectiveCount: pickedShort.length + pickedLong.length,
+    hasGrammarSplit: subject.hasGrammarSplit,
+    grammarCount: subject.hasGrammarSplit ? GRAMMAR_PER_LANG_SET : 0,
+    bookCount: subject.hasGrammarSplit ? BOOK_PER_LANG_SET : 0,
     objectives: selectedMcqs,
     subjectives: [...pickedShort, ...pickedLong],
   };

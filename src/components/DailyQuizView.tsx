@@ -280,7 +280,7 @@ export function DailyQuizView({ onOpenVip, onSelectSubject, onOpenSubject, onOpe
         </span>
       </div>
 
-      {/* Prominent PYQ 100-Set Hub Banner */}
+      {/* Prominent PYQ 50-Set Hub Banner */}
       <div
         onClick={() => {
           if (onOpenPyq) {
@@ -298,7 +298,7 @@ export function DailyQuizView({ onOpenVip, onSelectSubject, onOpenSubject, onOpe
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="text-[8px] font-black bg-gray-900 text-white px-1.5 py-0.5 uppercase">
-                100 SETS • FREE
+                50 SETS • FREE
               </span>
               <span className="text-[9px] font-bold text-gray-600 truncate">
                 2018–2026 PYQ Pattern

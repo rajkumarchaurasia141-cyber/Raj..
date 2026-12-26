@@ -371,7 +371,7 @@ export function HomeScreen({ onSelect, onOpenSubject, onNavigateTab, onOpenNotif
             अब हज़ारों बच्चों के साथ टेस्ट दीजिये
           </h3>
           <p className="text-[11px] font-semibold text-slate-500">
-            Daily Live · 30 VVI MCQ · 100-Set PYQ Test
+            Daily Live · 30 VVI MCQ · 50-Set PYQ Test
           </p>
         </div>
 
@@ -422,7 +422,7 @@ export function HomeScreen({ onSelect, onOpenSubject, onNavigateTab, onOpenNotif
             </div>
           </button>
 
-          {/* PYQ 100-Set Test & Quiz Hub Card (India Tricolor Accent) */}
+          {/* PYQ 50-Set Test & Quiz Hub Card (India Tricolor Accent) */}
           <button
             type="button"
             onClick={() => handleFeatureNavigate('pyqs')}
@@ -435,7 +435,7 @@ export function HomeScreen({ onSelect, onOpenSubject, onNavigateTab, onOpenNotif
                 </div>
               </div>
               <span className="text-[10px] sm:text-[11px] font-bold text-amber-700 leading-tight">
-                100 Sets · 2027
+                50 Sets · 2027
               </span>
             </div>
             <div className="w-full border-t border-amber-100 py-2 px-1.5 bg-gradient-to-b from-amber-50/40 to-white">

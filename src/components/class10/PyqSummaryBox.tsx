@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { PyqSetItem } from '../../data/class10PyqSets';
 
-type ReviewFilter = 'all' | 'wrong' | 'skipped' | 'correct';
+type ReviewFilter = 'all' | 'wrong' | 'skipped' | 'correct' | 'grammar' | 'book';
 const REVIEW_PAGE_SIZE = 10;
 
 interface PyqSummaryBoxProps {
@@ -43,6 +43,8 @@ export function PyqSummaryBox({
     let correct = 0;
     let wrong = 0;
     let skipped = 0;
+    const grammar = { total: 0, correct: 0, wrong: 0, skipped: 0 };
+    const book = { total: 0, correct: 0, wrong: 0, skipped: 0 };
     const topicMap = new Map<string, { total: number; correct: number; wrong: number; skipped: number }>();
 
     activeSet.objectives.forEach((q, idx) => {
@@ -55,15 +57,21 @@ export function PyqSummaryBox({
       };
       existing.total += 1;
 
+      const bucket = q.category === 'grammar' ? grammar : q.category === 'book' ? book : null;
+      if (bucket) bucket.total += 1;
+
       if (picked === undefined) {
         skipped += 1;
         existing.skipped += 1;
+        if (bucket) bucket.skipped += 1;
       } else if (picked === q.correctAnswer) {
         correct += 1;
         existing.correct += 1;
+        if (bucket) bucket.correct += 1;
       } else {
         wrong += 1;
         existing.wrong += 1;
+        if (bucket) bucket.wrong += 1;
       }
       topicMap.set(q.chapterLabel, existing);
     });
@@ -79,7 +87,7 @@ export function PyqSummaryBox({
         ...d,
         pct: d.total > 0 ? Math.round((d.correct / d.total) * 100) : 0,
       }))
-      .sort((a, b) => a.pct - b.pct); // Weakest topics first for easy revision
+      .sort((a, b) => a.pct - b.pct);
 
     return {
       total,
@@ -89,6 +97,14 @@ export function PyqSummaryBox({
       skipped,
       scorePercent,
       accuracyPercent,
+      grammar: {
+        ...grammar,
+        pct: grammar.total > 0 ? Math.round((grammar.correct / grammar.total) * 100) : 0,
+      },
+      book: {
+        ...book,
+        pct: book.total > 0 ? Math.round((book.correct / book.total) * 100) : 0,
+      },
       breakdown,
     };
   }, [activeSet.objectives, answers]);
@@ -154,6 +170,8 @@ export function PyqSummaryBox({
         if (reviewFilter === 'wrong') return picked !== undefined && picked !== q.correctAnswer;
         if (reviewFilter === 'skipped') return picked === undefined;
         if (reviewFilter === 'correct') return picked === q.correctAnswer;
+        if (reviewFilter === 'grammar') return q.category === 'grammar';
+        if (reviewFilter === 'book') return q.category === 'book';
         return true;
       });
   }, [activeSet.objectives, answers, reviewFilter]);
@@ -278,6 +296,47 @@ export function PyqSummaryBox({
             </div>
           </div>
 
+          {/* Dedicated Grammar vs Book Breakdown (for Hindi, Sanskrit, English) */}
+          {activeSet.hasGrammarSplit && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="border border-orange-200 bg-orange-50/35 rounded-xl p-3 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-black">
+                  <span className="text-orange-900">Grammar (व्याकरण)</span>
+                  <span className="text-orange-700 tabular-nums">
+                    {stats.grammar.correct} / {stats.grammar.total} ({stats.grammar.pct}%)
+                  </span>
+                </div>
+                <div className="h-2 w-full bg-orange-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#FF9933]"
+                    style={{ width: `${stats.grammar.pct}%` }}
+                  />
+                </div>
+                <div className="text-[10.5px] text-gray-600 font-semibold">
+                  गलत: {stats.grammar.wrong} · छोड़े: {stats.grammar.skipped}
+                </div>
+              </div>
+
+              <div className="border border-indigo-200 bg-indigo-50/35 rounded-xl p-3 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-black">
+                  <span className="text-indigo-950">Book (पाठ्यपुस्तक)</span>
+                  <span className="text-[#000080] tabular-nums">
+                    {stats.book.correct} / {stats.book.total} ({stats.book.pct}%)
+                  </span>
+                </div>
+                <div className="h-2 w-full bg-indigo-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#000080]"
+                    style={{ width: `${stats.book.pct}%` }}
+                  />
+                </div>
+                <div className="text-[10.5px] text-gray-600 font-semibold">
+                  गलत: {stats.book.wrong} · छोड़े: {stats.book.skipped}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Improvement Tips */}
           <div className="bg-white border-l-4 border-[#FF9933] border border-gray-200 rounded-r-lg p-3 space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-black text-gray-900">
@@ -357,6 +416,12 @@ export function PyqSummaryBox({
                 { id: 'wrong', label: `गलत (${stats.wrong})` },
                 { id: 'skipped', label: `छोड़े (${stats.skipped})` },
                 { id: 'correct', label: `सही (${stats.correct})` },
+                ...(activeSet.hasGrammarSplit
+                  ? [
+                      { id: 'grammar' as const, label: `Grammar (${stats.grammar.total})` },
+                      { id: 'book' as const, label: `Book (${stats.book.total})` },
+                    ]
+                  : []),
                 { id: 'all', label: `सभी (${stats.total})` },
               ] as const
             ).map((f) => (
@@ -404,9 +469,22 @@ export function PyqSummaryBox({
                     </span>
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs sm:text-[13px] font-bold text-gray-900 leading-snug">
-                          {q.question}
-                        </p>
+                        <div className="space-y-0.5 min-w-0">
+                          {q.category !== 'topic' && (
+                            <span
+                              className={`inline-block text-[9.5px] font-black px-1.5 py-0.5 rounded border mr-1.5 ${
+                                q.category === 'grammar'
+                                  ? 'border-orange-300 bg-orange-50 text-orange-800'
+                                  : 'border-indigo-300 bg-indigo-50 text-indigo-800'
+                              }`}
+                            >
+                              {q.category === 'grammar' ? 'Grammar' : 'Book'}
+                            </span>
+                          )}
+                          <p className="text-xs sm:text-[13px] font-bold text-gray-900 leading-snug inline">
+                            {q.question}
+                          </p>
+                        </div>
                         <button
                           type="button"
                           onClick={() => onJumpToQuestion(idx)}

@@ -26,6 +26,7 @@ import {
   PyqSetMeta,
   PyqSubjectId,
   SUBJECTIVES_TOTAL_PER_SET,
+  TOTAL_PYQ_SETS,
   getPyqSet,
 } from '../../data/class10PyqSets';
 import {
@@ -48,9 +49,9 @@ interface AttemptRecord {
   lastAttemptAt: string;
 }
 
-const PYQ_PROGRESS_KEY = 'vidya_c10_pyq_progress_v1';
+const PYQ_PROGRESS_KEY = 'vidya_c10_pyq_50set_progress_v2';
 const PYQ_SUBJ_RATINGS_KEY = 'vidya_c10_pyq_subj_ratings_v1';
-const JUMP_CHUNK_SIZE = 20;
+const JUMP_CHUNK_SIZE = 25;
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -99,7 +100,7 @@ export function PyqHub({ onBack }: PyqHubProps) {
   const [currentIdx, setCurrentIdx] = useState<number>(0);
   const [submitted, setSubmitted] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(60 * 60);
+  const [secondsLeft, setSecondsLeft] = useState(40 * 60);
 
   // Active VVI Subjective state
   const [openAnswers, setOpenAnswers] = useState<Record<string, boolean>>({});
@@ -321,7 +322,7 @@ export function PyqHub({ onBack }: PyqHubProps) {
         <div className="bg-white border border-gray-300 border-t-2 border-t-[#FF9933] rounded-lg px-3 py-2 text-center">
           <div className="text-[10px] font-bold uppercase text-gray-500">Attempted Sets</div>
           <div className="text-sm sm:text-base font-black text-gray-900">
-            {attemptedCount} / 100
+            {attemptedCount} / {TOTAL_PYQ_SETS}
           </div>
         </div>
         <div className="bg-white border border-gray-300 border-t-2 border-t-[#000080] rounded-lg px-3 py-2 text-center">
@@ -346,7 +347,7 @@ export function PyqHub({ onBack }: PyqHubProps) {
           }`}
         >
           <Grid className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">100-Set Matrix</span>
+          <span className="truncate">50-Set Matrix</span>
         </button>
 
         <button
@@ -359,7 +360,7 @@ export function PyqHub({ onBack }: PyqHubProps) {
           }`}
         >
           <Target className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">Objective (100)</span>
+          <span className="truncate">Objective ({OBJECTIVES_PER_SET})</span>
         </button>
 
         <button
@@ -377,7 +378,7 @@ export function PyqHub({ onBack }: PyqHubProps) {
       </div>
 
       {/* ============================
-          MODE 1: 100-SET MATRIX
+          MODE 1: 50-SET MATRIX (5 Subjects × 10 Sets)
          ============================ */}
       {mode === 'matrix' && (
         <div className="space-y-3">
@@ -385,9 +386,10 @@ export function PyqHub({ onBack }: PyqHubProps) {
           <div className="bg-white border border-gray-300 rounded-xl p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-[11px] text-gray-700">
-                सभी सेट <strong>Bihar Board 2018–2026 PYQ Pattern</strong> पर आधारित हैं — हर सेट में{' '}
-                <strong className="text-[#000080]">100 Objective MCQs</strong> और अलग से{' '}
-                <strong className="text-[#138808]">{SUBJECTIVES_TOTAL_PER_SET} Subjective (2 &amp; 5 Mark)</strong> प्रश्न।
+                <strong>5 विषय × 10 सेट = 50 सेट</strong> ({PYQ_TAG_LABEL})। हिन्दी, संस्कृत और English के हर सेट में{' '}
+                <strong className="text-orange-700">25 Grammar</strong> +{' '}
+                <strong className="text-[#000080]">25 Book</strong> MCQ व अलग से{' '}
+                <strong className="text-[#138808]">{SUBJECTIVES_TOTAL_PER_SET} Subjective</strong> प्रश्न हैं।
               </div>
               {(attemptedCount > 0 || masteredCount > 0) && (
                 <button
@@ -403,7 +405,7 @@ export function PyqHub({ onBack }: PyqHubProps) {
 
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold text-gray-700 block">
-                विषय फ़िल्टर (10 Subjects):
+                विषय फ़िल्टर (5 Subjects · 50 Sets Total):
               </label>
               <div className="flex flex-wrap gap-1.5">
                 <button
@@ -415,7 +417,7 @@ export function PyqHub({ onBack }: PyqHubProps) {
                       : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'
                   }`}
                 >
-                  All (100)
+                  All ({TOTAL_PYQ_SETS})
                 </button>
                 {PYQ_SUBJECTS.map((sub) => (
                   <button
@@ -500,7 +502,9 @@ export function PyqHub({ onBack }: PyqHubProps) {
 
                       <h3 className="text-sm font-black text-gray-900">{setMeta.title}</h3>
                       <p className="text-[10.5px] text-gray-600 font-semibold">
-                        {setMeta.objectiveCount} Objective MCQs • {setMeta.subjectiveCount} Subjective
+                        {setMeta.hasGrammarSplit
+                          ? `50 MCQs (25 Grammar + 25 Book) · ${setMeta.subjectiveCount} Subj`
+                          : `${setMeta.objectiveCount} MCQs · ${setMeta.subjectiveCount} Subjective`}
                       </p>
                     </div>
 
@@ -510,7 +514,7 @@ export function PyqHub({ onBack }: PyqHubProps) {
                         onClick={() => handleOpenSet(setMeta, 'objective')}
                         className="px-2 py-1.5 rounded-lg bg-[#000080] hover:bg-blue-950 text-white text-[11px] font-bold cursor-pointer"
                       >
-                        Objective (100)
+                        Objective ({setMeta.objectiveCount})
                       </button>
                       <button
                         type="button"
@@ -674,9 +678,22 @@ export function PyqHub({ onBack }: PyqHubProps) {
                       </div>
                     </div>
 
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-gray-300 bg-gray-50 text-gray-700 shrink-0">
-                      1 Mark
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {currentQuestion.category !== 'topic' && (
+                        <span
+                          className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                            currentQuestion.category === 'grammar'
+                              ? 'border-orange-300 bg-orange-50 text-orange-800'
+                              : 'border-indigo-300 bg-indigo-50 text-indigo-800'
+                          }`}
+                        >
+                          {currentQuestion.category === 'grammar' ? 'Grammar' : 'Book'}
+                        </span>
+                      )}
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-gray-300 bg-gray-50 text-gray-700">
+                        1 Mark
+                      </span>
+                    </div>
                   </div>
 
                   {/* Question Stem */}

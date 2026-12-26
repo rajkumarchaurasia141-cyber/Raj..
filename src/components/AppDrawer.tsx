@@ -296,9 +296,9 @@ export function AppDrawer({ isOpen, onClose, onNavigate, onOpenVip }: AppDrawerP
               <div className="flex-1">
                 <div className="leading-tight flex items-center gap-1.5">
                   <span>📄 PYQ Test &amp; Quiz Hub</span>
-                  <span className="text-[9px] bg-gray-900 text-white px-1.5 py-0.2 rounded-full font-black">100 SETS</span>
+                  <span className="text-[9px] bg-gray-900 text-white px-1.5 py-0.2 rounded-full font-black">50 SETS</span>
                 </div>
-                <p className="text-[10px] text-stone-500 font-normal">2027 Pattern • Obj + VVI Subj (Free)</p>
+                <p className="text-[10px] text-stone-500 font-normal">2027 Target • 50 MCQs + Subj (Free)</p>
               </div>
             </button>
 

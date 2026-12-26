@@ -71,7 +71,7 @@ export function FeatureGrid({ onNavigate }: FeatureGridProps) {
     {
       id: 'pyqs',
       title: 'PYQ Test',
-      subtitle: '100 सेट • Objective + Subjective',
+      subtitle: '50 सेट • 50 MCQs + Subj',
       badge: 'FREE',
       badgeColor: 'bg-gray-900 text-white',
       icon: FileText,
@@ -81,7 +81,7 @@ export function FeatureGrid({ onNavigate }: FeatureGridProps) {
             <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
           <span className="absolute -top-1.5 -right-1.5 bg-gray-900 text-white font-black text-[8px] px-1.5 py-0.2 rounded-full shadow-2xs">
-            100
+            50
           </span>
         </div>
       )

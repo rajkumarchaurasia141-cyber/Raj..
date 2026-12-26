@@ -383,7 +383,7 @@ export function CrashCourseView({ onBack, onOpenVip, onOpenPyq }: CrashCourseVie
         </div>
       </div>
 
-      {/* Direct Access Banner to 100-Set PYQ Test & Quiz Hub */}
+      {/* Direct Access Banner to 50-Set PYQ Test & Quiz Hub */}
       {!testActive && (
         <div
           onClick={() => {
@@ -405,14 +405,14 @@ export function CrashCourseView({ onBack, onOpenVip, onOpenPyq }: CrashCourseVie
                   100% FREE
                 </span>
                 <span className="text-[10px] font-bold text-gray-600">
-                  2027 Most Important • 2018–2026 PYQ Pattern
+                  2027 Target • 2018–2026 PYQ Pattern
                 </span>
               </div>
               <h3 className="text-sm font-black text-gray-900 leading-tight truncate">
-                Class 10th PYQ Test &amp; Quiz Hub (10 Subjects × 10 Sets)
+                Class 10th PYQ Test &amp; Quiz Hub (5 Subjects × 10 Sets = 50 Sets)
               </h3>
               <p className="text-[11px] text-gray-600 truncate">
-                Objective MCQ Quiz + VVI Subjective (2 &amp; 5 Marks) • Printable A4
+                50 MCQs (25 Grammar + 25 Book) + VVI Subjective • Printable A4
               </p>
             </div>
           </div>
