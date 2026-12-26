@@ -116,6 +116,9 @@ function MainApp() {
     if (hashPath === '/daily-test' || pathname.endsWith('/daily-test') || tabParam === 'daily_test') {
       return { tab: 'daily_test', subject: null };
     }
+    if (hashPath === '/pyqs' || hashPath === '/pyq' || pathname.endsWith('/pyqs') || tabParam === 'pyqs') {
+      return { tab: 'pyqs', subject: null };
+    }
     if (hashPath === '/admin' || pathname.endsWith('/admin') || tabParam === 'admin') {
       return { tab: 'admin', subject: null };
     }
@@ -232,6 +235,10 @@ function MainApp() {
         window.location.hash = '#/?tab=crash_course';
         setSelectedSubject(null);
         setActiveTab('crash_course');
+      } else if (path === '/pyqs' || path === '/pyq' || tab === 'pyqs') {
+        window.location.hash = '#/pyqs';
+        setSelectedSubject(null);
+        setActiveTab('pyqs');
       } else if (tab === 'my_courses') {
         window.location.hash = '#/?tab=my_courses';
         setSelectedSubject(null);
@@ -358,6 +365,7 @@ function MainApp() {
           : tab === 'admin' ? '#/admin'
           : tab === 'admin_daily_test' ? '#/admin/daily-test'
           : tab === 'daily_test' ? '#/daily-test'
+          : tab === 'pyqs' ? '#/pyqs'
           : tab === 'home' ? '#/'
           : `#/?tab=${encodeURIComponent(tab)}`;
         if (window.location.hash !== hash) {
@@ -507,6 +515,7 @@ function MainApp() {
             <CrashCourseView 
               onBack={() => setActiveTab('home')} 
               onOpenVip={() => setShowVipModal(true)} 
+              onOpenPyq={() => handleTabChange('pyqs')}
             />
           )}
 
@@ -520,6 +529,7 @@ function MainApp() {
           {!showClass9Empty && activeTab === 'daily_quiz' && (
             <DailyQuizView 
               onOpenVip={() => setShowVipModal(true)}
+              onOpenPyq={() => handleTabChange('pyqs')}
               onSelectSubject={(id: string) => {
                 setSelectedSubject(id);
                 setActiveTab('explorer');

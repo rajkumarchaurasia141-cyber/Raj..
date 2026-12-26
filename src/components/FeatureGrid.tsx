@@ -67,6 +67,24 @@ export function FeatureGrid({ onNavigate }: FeatureGridProps) {
           </span>
         </div>
       )
+    },
+    {
+      id: 'pyqs',
+      title: 'PYQ Test',
+      subtitle: '100 सेट • Objective + Subjective',
+      badge: 'FREE',
+      badgeColor: 'bg-gray-900 text-white',
+      icon: FileText,
+      renderIcon: () => (
+        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-50 border border-slate-300 flex items-center justify-center relative shadow-xs group-hover:scale-105 transition-transform">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gray-900 flex items-center justify-center text-white shadow-xs">
+            <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
+          </div>
+          <span className="absolute -top-1.5 -right-1.5 bg-gray-900 text-white font-black text-[8px] px-1.5 py-0.2 rounded-full shadow-2xs">
+            100
+          </span>
+        </div>
+      )
     }
   ];
 
@@ -81,8 +99,8 @@ export function FeatureGrid({ onNavigate }: FeatureGridProps) {
         <span className="text-[10px] text-[#777777] font-bold">100% Free Access</span>
       </div>
 
-      {/* Exactly 3 Feature Cards Grid */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+      {/* Feature Cards Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
         {gridItems.map((item) => (
           <div
             key={item.id}

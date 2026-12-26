@@ -11,9 +11,10 @@ interface DailyQuizViewProps {
   onOpenVip?: () => void;
   onSelectSubject?: (subjectId: string) => void;
   onOpenSubject?: (subjectId: string) => void;
+  onOpenPyq?: () => void;
 }
 
-export function DailyQuizView({ onOpenVip, onSelectSubject, onOpenSubject }: DailyQuizViewProps) {
+export function DailyQuizView({ onOpenVip, onSelectSubject, onOpenSubject, onOpenPyq }: DailyQuizViewProps) {
   const { subjects } = useData();
   const [activeSubjectId, setActiveSubjectId] = useState<string | null>(null);
   const [activeChapterTest, setActiveChapterTest] = useState<{ chapterNo: number; chapterName: string; questions: TestQuestion[] } | null>(null);
@@ -275,6 +276,40 @@ export function DailyQuizView({ onOpenVip, onSelectSubject, onOpenSubject }: Dai
           </div>
         </div>
         <span className="px-2.5 py-1 rounded-lg bg-[#F8E8B5] text-stone-900 text-[11px] font-black border border-[#D8B45A]">
+          ओपन करें →
+        </span>
+      </div>
+
+      {/* Prominent PYQ 100-Set Hub Banner */}
+      <div
+        onClick={() => {
+          if (onOpenPyq) {
+            onOpenPyq();
+          } else {
+            window.location.hash = '#/pyqs';
+          }
+        }}
+        className="bg-white border border-gray-900 hover:bg-gray-50 p-3 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 bg-gray-900 text-white flex items-center justify-center shrink-0">
+            <FileText className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[8px] font-black bg-gray-900 text-white px-1.5 py-0.5 uppercase">
+                100 SETS • FREE
+              </span>
+              <span className="text-[9px] font-bold text-gray-600 truncate">
+                2018–2026 PYQ Pattern
+              </span>
+            </div>
+            <div className="text-xs font-black text-gray-900 truncate">
+              PYQ Test &amp; Quiz Hub (Objective + VVI Subjective)
+            </div>
+          </div>
+        </div>
+        <span className="px-2.5 py-1 bg-gray-900 text-white text-[11px] font-bold shrink-0">
           ओपन करें →
         </span>
       </div>

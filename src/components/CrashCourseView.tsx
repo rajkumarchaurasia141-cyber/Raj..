@@ -45,9 +45,10 @@ import { playSound } from '../utils/audio';
 interface CrashCourseViewProps {
   onBack: () => void;
   onOpenVip: () => void;
+  onOpenPyq?: () => void;
 }
 
-export function CrashCourseView({ onBack, onOpenVip }: CrashCourseViewProps) {
+export function CrashCourseView({ onBack, onOpenVip, onOpenPyq }: CrashCourseViewProps) {
   const { crashCoursePdfs } = useData();
   const { user, isVIP, isAdmin, hasCrashCourse } = useAuth();
   const isCrashCourseUnlocked = isAdmin || hasCrashCourse;
@@ -381,6 +382,45 @@ export function CrashCourseView({ onBack, onOpenVip }: CrashCourseViewProps) {
           </div>
         </div>
       </div>
+
+      {/* Direct Access Banner to 100-Set PYQ Test & Quiz Hub */}
+      {!testActive && (
+        <div
+          onClick={() => {
+            if (onOpenPyq) {
+              onOpenPyq();
+            } else {
+              window.location.hash = '#/pyqs';
+            }
+          }}
+          className="bg-white border border-gray-900 hover:bg-gray-50 p-3.5 flex items-center justify-between gap-3 cursor-pointer transition-colors shadow-xs"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 border border-gray-900 bg-gray-900 text-white flex items-center justify-center shrink-0">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[9px] font-black uppercase bg-gray-900 text-white px-1.5 py-0.5">
+                  100% FREE
+                </span>
+                <span className="text-[10px] font-bold text-gray-600">
+                  2027 Most Important • 2018–2026 PYQ Pattern
+                </span>
+              </div>
+              <h3 className="text-sm font-black text-gray-900 leading-tight truncate">
+                Class 10th PYQ Test &amp; Quiz Hub (10 Subjects × 10 Sets)
+              </h3>
+              <p className="text-[11px] text-gray-600 truncate">
+                Objective MCQ Quiz + VVI Subjective (2 &amp; 5 Marks) • Printable A4
+              </p>
+            </div>
+          </div>
+          <span className="px-3 py-1.5 bg-gray-900 text-white text-xs font-bold shrink-0">
+            खोलें →
+          </span>
+        </div>
+      )}
 
       {/* -------------------- 30 VVI CHAPTER TESTS SECTION -------------------- */}
       {!testActive && (

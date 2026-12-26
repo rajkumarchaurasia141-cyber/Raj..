@@ -19,7 +19,8 @@ import {
   Compass,
   Scale,
   TrendingUp,
-  Bell
+  Bell,
+  FileText
 } from 'lucide-react';
 import { ClassRoutineModal } from './ClassRoutineModal';
 import { NcertBooksModal } from './NcertBooksModal';
@@ -63,6 +64,11 @@ export function HomeScreen({ onSelect, onOpenSubject, onNavigateTab, onOpenNotif
       case 'daily_test':
         if (onNavigateTab) {
           onNavigateTab('daily_test');
+        }
+        break;
+      case 'pyqs':
+        if (onNavigateTab) {
+          onNavigateTab('pyqs');
         }
         break;
       default:
@@ -291,22 +297,22 @@ export function HomeScreen({ onSelect, onOpenSubject, onNavigateTab, onOpenNotif
           अब हज़ारों बच्चों के साथ टेस्ट दीजिये
         </h3>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
           {/* Daily Test Card */}
           <div
             onClick={() => handleFeatureNavigate('daily_test')}
             className="bg-white rounded-xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all cursor-pointer overflow-hidden group flex flex-col justify-between"
           >
-            <div className="pt-4 pb-2.5 px-3 flex flex-col items-center text-center">
-              <div className="w-16 h-16 rounded-full bg-slate-100/90 flex items-center justify-center mb-2 shadow-inner">
-                <div className="w-12 h-12 rounded-full bg-[#00897B] flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform">
-                  <ListChecks className="w-6 h-6 stroke-[2.2]" />
+            <div className="pt-3.5 pb-2 px-2 flex flex-col items-center text-center">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-slate-100/90 flex items-center justify-center mb-1.5 shadow-inner">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#00897B] flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform">
+                  <ListChecks className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
                 </div>
               </div>
-              <span className="text-xs text-slate-500 font-medium">Daily Live Test</span>
+              <span className="text-[10px] sm:text-xs text-slate-500 font-medium leading-tight">Daily Live Test</span>
             </div>
-            <div className="border-t border-slate-100 py-2.5 px-2 text-center bg-white">
-              <h4 className="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-[#00897B] transition-colors">
+            <div className="border-t border-slate-100 py-2 px-1.5 text-center bg-white">
+              <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-[#00897B] transition-colors">
                 Daily Test
               </h4>
             </div>
@@ -317,17 +323,40 @@ export function HomeScreen({ onSelect, onOpenSubject, onNavigateTab, onOpenNotif
             onClick={() => handleFeatureNavigate('crash_course')}
             className="bg-white rounded-xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all cursor-pointer overflow-hidden group flex flex-col justify-between"
           >
-            <div className="pt-4 pb-2.5 px-3 flex flex-col items-center text-center">
-              <div className="w-16 h-16 rounded-full bg-slate-100/90 flex items-center justify-center mb-2 shadow-inner">
-                <div className="w-12 h-12 rounded-full bg-[#607D8B] flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform">
-                  <GraduationCap className="w-6 h-6 stroke-[2.2]" />
+            <div className="pt-3.5 pb-2 px-2 flex flex-col items-center text-center">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-slate-100/90 flex items-center justify-center mb-1.5 shadow-inner">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#607D8B] flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform">
+                  <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
                 </div>
               </div>
-              <span className="text-xs text-slate-500 font-medium">30 VVI MCQ Test</span>
+              <span className="text-[10px] sm:text-xs text-slate-500 font-medium leading-tight">30 VVI MCQ Test</span>
             </div>
-            <div className="border-t border-slate-100 py-2.5 px-2 text-center bg-white">
-              <h4 className="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-[#1A237E] transition-colors">
+            <div className="border-t border-slate-100 py-2 px-1.5 text-center bg-white">
+              <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-[#1A237E] transition-colors">
                 Test
+              </h4>
+            </div>
+          </div>
+
+          {/* PYQ 100-Set Test & Quiz Hub Card */}
+          <div
+            onClick={() => handleFeatureNavigate('pyqs')}
+            className="bg-white rounded-xl border border-slate-900/20 shadow-xs hover:shadow-md transition-all cursor-pointer overflow-hidden group flex flex-col justify-between relative"
+          >
+            <span className="absolute top-1.5 right-1.5 text-[8px] font-black bg-gray-900 text-white px-1.5 py-0.5 leading-none">
+              NEW
+            </span>
+            <div className="pt-3.5 pb-2 px-2 flex flex-col items-center text-center">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-slate-100/90 flex items-center justify-center mb-1.5 shadow-inner">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#1A237E] flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform">
+                  <FileText className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
+                </div>
+              </div>
+              <span className="text-[10px] sm:text-xs text-slate-500 font-medium leading-tight">100 Sets • 2027</span>
+            </div>
+            <div className="border-t border-slate-100 py-2 px-1.5 text-center bg-white">
+              <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-[#1A237E] transition-colors">
+                PYQ Test
               </h4>
             </div>
           </div>
